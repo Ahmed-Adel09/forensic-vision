@@ -1,0 +1,10 @@
+# Ultralytics YOLO dataset configuration — Forensic Vision AI (2-Class Weapon Triage)
+# Point `path` to the root folder produced by `prepare_dataset.py`.
+path: ./dataset
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: pistol
+  1: knife

@@ -1,0 +1,35 @@
+# Runtime case databases and storage
+cases/
+
+# Python virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Frontend (Phase 2 Next.js)
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+
+# Local ML datasets, archives & training runs
+ml/prepared_dataset/
+ml/raw_weapons/
+ml/stage2_crops/
+ml/runs/
+ml/.venv/
+ml/*.zip
+
+# Local environment overrides
+.env.local
