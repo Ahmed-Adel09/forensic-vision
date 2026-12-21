@@ -24,7 +24,9 @@ Thumbs.db
 *.log
 
 # Local ML datasets, archives & training runs
+ml/.cache/
 ml/prepared_dataset/
+ml/stage1_v2_dataset/
 ml/raw_weapons/
 ml/stage2_crops/
 ml/runs/

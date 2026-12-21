@@ -20,7 +20,7 @@ from app.engine.extractors import (
 CLASS_COLORS_RGB: dict[str, tuple[int, int, int]] = {
     "pistol": (220, 38, 38),  # Crimson Red
     "handgun": (220, 38, 38),
-    "long_gun": (185, 28, 28),
+    "long_gun": (147, 51, 234),  # Vivid Purple
     "knife": (234, 88, 12),   # Vivid Orange
     "bladed_weapon": (234, 88, 12),
 }

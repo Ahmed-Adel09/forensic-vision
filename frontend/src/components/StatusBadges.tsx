@@ -134,6 +134,39 @@ export function ReviewStatusDot({
   );
 }
 
+export function formatStage1ClassLabel(stage1Class: string): string {
+  return stage1Class.replace(/_/g, " ");
+}
+
+export function getStage1ClassColors(stage1Class: string): {
+  badge: string;
+  filterActive: string;
+} {
+  const cls = stage1Class.trim().toLowerCase();
+  if (cls === "pistol" || cls === "handgun") {
+    return {
+      badge: "border-red-500/55 bg-red-500/15 text-red-300",
+      filterActive: "bg-red-500/20 text-red-300 border-red-500/50",
+    };
+  }
+  if (cls === "long_gun") {
+    return {
+      badge: "border-purple-500/55 bg-purple-500/20 text-purple-200",
+      filterActive: "bg-purple-500/25 text-purple-200 border-purple-400/55",
+    };
+  }
+  if (cls === "knife" || cls === "bladed_weapon") {
+    return {
+      badge: "border-orange-500/55 bg-orange-500/15 text-orange-300",
+      filterActive: "bg-orange-500/20 text-orange-300 border-orange-500/50",
+    };
+  }
+  return {
+    badge: "border-sky-500/50 bg-sky-500/15 text-sky-300",
+    filterActive: "bg-sky-500/20 text-sky-300 border-sky-500/50",
+  };
+}
+
 export function ClassBadge({
   stage1Class,
   confidence,
@@ -143,13 +176,7 @@ export function ClassBadge({
   confidence?: number;
   compact?: boolean;
 }) {
-  const cls = stage1Class.toLowerCase();
-  const styles =
-    cls === "pistol" || cls === "handgun" || cls === "long_gun"
-      ? "border-red-500/50 bg-red-500/15 text-red-300"
-      : cls === "knife" || cls === "bladed_weapon"
-        ? "border-orange-500/50 bg-orange-500/15 text-orange-300"
-        : "border-sky-500/50 bg-sky-500/15 text-sky-300";
+  const styles = getStage1ClassColors(stage1Class).badge;
 
   return (
     <span
@@ -157,7 +184,7 @@ export function ClassBadge({
         compact ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-0.5 text-[11px]"
       }`}
     >
-      <span>{stage1Class}</span>
+      <span>{formatStage1ClassLabel(stage1Class)}</span>
       {typeof confidence === "number" && (
         <span className="opacity-90">{formatConfidence(confidence)}</span>
       )}

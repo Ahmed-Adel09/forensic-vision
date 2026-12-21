@@ -15,6 +15,7 @@ import {
 import {
   ApiError,
   getCase,
+  getHealth,
   listCaseAuditLogs,
   listCaseEvidence,
   pauseScan,
@@ -61,12 +62,16 @@ export function CaseWorkspace({ caseId }: CaseWorkspaceProps) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
 
+  // Active Stage 1 ONNX model classes reported by /api/health
+  const [modelStage1Classes, setModelStage1Classes] = useState<string[]>([]);
+
   // Evidence state
   const [evidenceData, setEvidenceData] = useState<PaginatedEvidenceResponse>({
     total: 0,
     page: 1,
     page_size: 50,
     items: [],
+    available_stage1_classes: [],
   });
   const [evidenceLoading, setEvidenceLoading] = useState(true);
   const [evidenceError, setEvidenceError] = useState<string | null>(null);
@@ -170,6 +175,38 @@ export function CaseWorkspace({ caseId }: CaseWorkspaceProps) {
   );
   const stage2ModelSha256 =
     progress?.stage2_model_sha256 ?? caseData?.stage2_model_sha256 ?? null;
+
+  const availableStage1Classes = useMemo(() => {
+    const merged: string[] = [];
+    const seen = new Set<string>();
+    const addClass = (cls: string | null | undefined) => {
+      if (!cls) return;
+      const trimmed = cls.trim();
+      if (!trimmed) return;
+      const key = trimmed.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        merged.push(trimmed);
+      }
+    };
+
+    for (const cls of modelStage1Classes) {
+      addClass(cls);
+    }
+    for (const cls of evidenceData.available_stage1_classes ?? []) {
+      addClass(cls);
+    }
+    for (const item of evidenceData.items) {
+      for (const det of item.detections) {
+        addClass(det.stage1_class);
+      }
+    }
+    return merged;
+  }, [
+    modelStage1Classes,
+    evidenceData.available_stage1_classes,
+    evidenceData.items,
+  ]);
 
   const observedSubtypes = useMemo(() => {
     const found = new Set<string>();
@@ -314,6 +351,15 @@ export function CaseWorkspace({ caseId }: CaseWorkspaceProps) {
   useEffect(() => {
     void fetchCaseMetadata();
     void fetchAuditLogs();
+    void getHealth()
+      .then((health) => {
+        if (Array.isArray(health.stage1_classes) && health.stage1_classes.length > 0) {
+          setModelStage1Classes(health.stage1_classes);
+        }
+      })
+      .catch(() => {
+        // Keep case-observed classes or fallback defaults if /api/health is unreachable
+      });
   }, [fetchCaseMetadata, fetchAuditLogs]);
 
   // Refetch evidence whenever filters/pagination change
@@ -868,6 +914,7 @@ export function CaseWorkspace({ caseId }: CaseWorkspaceProps) {
           <div className="shrink-0">
             <EvidenceFilterBar
               filters={filters}
+              availableClasses={availableStage1Classes}
               availableSubtypes={observedSubtypes}
               totalMatching={evidenceData.total}
               loading={evidenceLoading}

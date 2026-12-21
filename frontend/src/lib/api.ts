@@ -25,6 +25,8 @@ export type ReportFormat = "html" | "csv" | "json";
 export interface HealthResponse {
   status: string;
   version: string;
+  stage1_classes?: string[];
+  stage2_active?: boolean;
 }
 
 export interface FolderPickResponse {
@@ -160,6 +162,7 @@ export interface PaginatedEvidenceResponse {
   page: number;
   page_size: number;
   items: EvidenceItem[];
+  available_stage1_classes?: string[];
 }
 
 export interface EvidenceQueryParams {

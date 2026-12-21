@@ -159,11 +159,23 @@ def list_case_evidence(
             model.cluster_flagged_count = 1 if item.detections else 0
         response_items.append(model)
 
+    available_stage1_classes = [
+        str(cls_name)
+        for cls_name in db.scalars(
+            select(Detection.stage1_class)
+            .where(Detection.case_id == case_id)
+            .distinct()
+            .order_by(Detection.stage1_class.asc())
+        ).all()
+        if cls_name
+    ]
+
     return PaginatedEvidenceResponse(
         total=total,
         page=page,
         page_size=page_size,
         items=response_items,
+        available_stage1_classes=available_stage1_classes,
     )
 
 

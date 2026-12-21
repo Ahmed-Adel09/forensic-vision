@@ -44,6 +44,7 @@ class PaginatedEvidenceResponse(BaseModel):
     page: int
     page_size: int
     items: list[EvidenceItemResponse]
+    available_stage1_classes: list[str] = Field(default_factory=list)
 
 
 class CrossCaseMatchItem(BaseModel):

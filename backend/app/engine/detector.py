@@ -515,6 +515,11 @@ class Stage1Detector:
         )
         self.class_names = parse_onnx_class_names(self.session)
 
+    @property
+    def ordered_class_names(self) -> list[str]:
+        """Return Stage 1 class names ordered by integer class ID."""
+        return [self.class_names[idx] for idx in sorted(self.class_names.keys())]
+
     def detect(
         self,
         image_rgb: np.ndarray,
@@ -558,3 +563,31 @@ def get_stage1_detector(
             detector = Stage1Detector(model_path=resolved, provider=normalized_provider)
             _DETECTOR_CACHE[key] = detector
         return detector
+
+
+def get_model_class_names(
+    model_path: Path | str, provider: str = "CPUExecutionProvider"
+) -> list[str]:
+    """Return ordered class names from the Stage 1 ONNX model without eager plugin EP loading."""
+    resolved = str(Path(model_path).resolve())
+    with _DETECTOR_LOCK:
+        for (cached_path, _cached_provider), cached_det in _DETECTOR_CACHE.items():
+            if cached_path == resolved:
+                return cached_det.ordered_class_names
+
+    try:
+        # Always inspect metadata with CPUExecutionProvider unless explicitly overridden
+        inspect_provider = (
+            "CPUExecutionProvider"
+            if (provider or "").strip() == OPENVINO_PROVIDER_NAME
+            else (provider or "CPUExecutionProvider").strip()
+        )
+        detector = get_stage1_detector(model_path=resolved, provider=inspect_provider)
+        return detector.ordered_class_names
+    except Exception as exc:
+        logger.warning(
+            "Unable to inspect Stage 1 class names from %s (%s); using defaults.",
+            resolved,
+            exc,
+        )
+        return [DEFAULT_CUSTOM_CLASSES[idx] for idx in sorted(DEFAULT_CUSTOM_CLASSES.keys())]

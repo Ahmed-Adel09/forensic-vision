@@ -2,6 +2,12 @@
 
 import { AlertTriangle, Copy, Filter, Layers, RotateCcw } from "lucide-react";
 import type { ReviewStatus } from "@/lib/api";
+import {
+  formatStage1ClassLabel,
+  getStage1ClassColors,
+} from "@/components/StatusBadges";
+
+export const DEFAULT_STAGE1_CLASSES: readonly string[] = ["pistol", "knife"];
 
 export const DEFAULT_STAGE2_SUBTYPES: readonly string[] = [
   "revolver",
@@ -16,7 +22,7 @@ export const DEFAULT_STAGE2_SUBTYPES: readonly string[] = [
 ];
 
 export interface EvidenceFilters {
-  stage1Class: "all" | "pistol" | "knife";
+  stage1Class: string;
   stage2Subtype: string;
   reviewStatus: "all" | ReviewStatus;
   minConf: number;
@@ -39,6 +45,7 @@ export const DEFAULT_EVIDENCE_FILTERS: EvidenceFilters = {
 
 interface EvidenceFilterBarProps {
   filters: EvidenceFilters;
+  availableClasses?: string[];
   availableSubtypes?: string[];
   totalMatching: number;
   loading: boolean;
@@ -48,12 +55,34 @@ interface EvidenceFilterBarProps {
 
 export function EvidenceFilterBar({
   filters,
+  availableClasses = [],
   availableSubtypes = [],
   totalMatching,
   loading,
   onChange,
   onReset,
 }: EvidenceFilterBarProps) {
+  const stage1ClassOptions = (() => {
+    const normalized = new Map<string, string>();
+    const seedClasses =
+      availableClasses.length > 0 ? availableClasses : DEFAULT_STAGE1_CLASSES;
+    for (const raw of seedClasses) {
+      const trimmed = raw.trim();
+      if (!trimmed) continue;
+      const key = trimmed.toLowerCase();
+      if (!normalized.has(key)) {
+        normalized.set(key, trimmed);
+      }
+    }
+    if (filters.stage1Class && filters.stage1Class !== "all") {
+      const activeKey = filters.stage1Class.trim().toLowerCase();
+      if (!normalized.has(activeKey)) {
+        normalized.set(activeKey, filters.stage1Class.trim());
+      }
+    }
+    return ["all", ...Array.from(normalized.values())];
+  })();
+
   const subtypeOptions = Array.from(
     new Set([...DEFAULT_STAGE2_SUBTYPES, ...availableSubtypes])
   );
@@ -82,14 +111,13 @@ export function EvidenceFilterBar({
           <span className="px-1.5 font-mono text-[10px] uppercase text-zinc-500">
             Class
           </span>
-          {(["all", "pistol", "knife"] as const).map((cls) => {
-            const active = filters.stage1Class === cls;
+          {stage1ClassOptions.map((cls) => {
+            const active =
+              filters.stage1Class.toLowerCase() === cls.toLowerCase();
             const activeStyle =
-              cls === "pistol"
-                ? "bg-red-500/20 text-red-300 border-red-500/45"
-                : cls === "knife"
-                  ? "bg-orange-500/20 text-orange-300 border-orange-500/45"
-                  : "bg-zinc-800 text-zinc-100 border-zinc-600";
+              cls === "all"
+                ? "bg-zinc-800 text-zinc-100 border-zinc-600"
+                : getStage1ClassColors(cls).filterActive;
             return (
               <button
                 key={cls}
@@ -101,7 +129,7 @@ export function EvidenceFilterBar({
                     : "border-transparent text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
                 }`}
               >
-                {cls === "all" ? "All" : cls}
+                {cls === "all" ? "All" : formatStage1ClassLabel(cls)}
               </button>
             );
           })}
