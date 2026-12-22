@@ -1,9 +1,11 @@
 {
   "classes": [
-    "bladed_weapon",
+    "folding_tactical_knife",
     "graphic_icon",
-    "handgun",
-    "non_weapon_false_positive"
+    "kitchen_knife",
+    "non_weapon_false_positive",
+    "revolver",
+    "semi_auto_pistol"
   ],
   "input_size": 224,
   "mean": [
@@ -28,6 +30,6 @@
     128
   ],
   "backbone": "yolo26n-cls",
-  "exported_at_utc": "2026-12-22T05:26:22+00:00",
-  "model_sha256": "0b74c9500648806fccacb8f86d732d81ca02a9bad9730a05ea61c01f375d98ff"
+  "exported_at_utc": "2026-12-22T18:31:45+00:00",
+  "model_sha256": "fff42a0ed94b3f54f617aa3ca747fb5a53321d45e0bea7d0b18759db2bc4f628"
 }

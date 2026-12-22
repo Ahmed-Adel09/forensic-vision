@@ -39,4 +39,6 @@ ml/*.zip
 .env.local
 models/stage1_v1_backup/
 models/stage1_v2_candidate/
+models/stage2_v1_backup/
 models/stage2_v1_candidate/
+models/stage2_v2_candidate/

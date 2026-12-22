@@ -356,36 +356,45 @@ def test_e2e_forensic_pipeline(tmp_path: Path, messy_evidence_dir: dict[str, Any
         assert len(flagged_video_frames) >= 1
         assert any(it["frame_timestamp_ms"] == 1000 for it in flagged_video_frames)
 
-        # Verify live Stage 2 rejection-gate output and chain-of-custody fields
+        # Verify live Stage 2 v2 6-class fine-grained output and chain-of-custody fields
         assert completed_case["stage2_active"] is True
         assert completed_case["stage2_model_sha256"] == expected_stage2_sha
+        pistol_subtypes = {"revolver", "semi_auto_pistol"}
+        knife_subtypes = {"kitchen_knife", "folding_tactical_knife"}
         reject_classes = {"non_weapon_false_positive", "graphic_icon"}
         all_detections = [d for it in items for d in it["detections"]]
         assert all_detections
+        # OnnxStage2Classifier returns None (subtype=None, conf=None) when top_conf < 0.85 (abstention);
+        # non-abstained detections must carry a valid non-empty subtype and confidence >= 0.85.
         assert all(
-            isinstance(d["stage2_subtype"], str)
-            and bool(d["stage2_subtype"].strip())
-            and isinstance(d["stage2_conf"], float)
-            and 0.0 < d["stage2_conf"] <= 1.0
+            (d["stage2_subtype"] is None and d["stage2_conf"] is None)
+            or (
+                isinstance(d["stage2_subtype"], str)
+                and bool(d["stage2_subtype"].strip())
+                and isinstance(d["stage2_conf"], float)
+                and 0.85 <= d["stage2_conf"] <= 1.0
+            )
             for d in all_detections
         )
         assert all(d["stage2_subtype"] not in reject_classes for d in all_detections)
-        assert any(d["stage2_subtype"] == "handgun" for d in std_pistol["detections"])
-        assert any(d["stage2_subtype"] == "bladed_weapon" for d in zip_knife["detections"])
+        assert any(d["stage2_subtype"] in pistol_subtypes for d in std_pistol["detections"])
+        assert any(d["stage2_subtype"] in knife_subtypes for d in zip_knife["detections"])
         std_knife_items = [
             it for it in items if Path(it["source_path"]).name == "knife_standard.jpg"
         ]
         assert len(std_knife_items) == 1
         assert any(
-            d["stage2_subtype"] == "bladed_weapon" for d in std_knife_items[0]["detections"]
+            d["stage2_subtype"] in knife_subtypes for d in std_knife_items[0]["detections"]
         )
         disguised_items = [
             it for it in items if Path(it["source_path"]).name == "quarterly_notes.txt"
         ]
         assert len(disguised_items) == 1
-        assert any(d["stage2_subtype"] == "handgun" for d in disguised_items[0]["detections"])
         assert any(
-            d["stage2_subtype"] == "handgun"
+            d["stage2_subtype"] in pistol_subtypes for d in disguised_items[0]["detections"]
+        )
+        assert any(
+            d["stage2_subtype"] in pistol_subtypes
             for it in flagged_video_frames
             for d in it["detections"]
         )
