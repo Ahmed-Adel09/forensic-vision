@@ -314,8 +314,8 @@ def test_tar_7z_and_zip_bomb_safety_hardening(tmp_path: Path) -> None:
         assert "photos/tar_pistol.jpg" in tar_members
         assert "escaped/tar_knife.jpg" in tar_members
         assert all(".." not in (it["archive_member"] or "") for it in tar_items)
-        assert any(d["stage1_class"] == "pistol" for d in tar_members["photos/tar_pistol.jpg"]["detections"])
-        assert any(d["stage1_class"] == "knife" for d in tar_members["escaped/tar_knife.jpg"]["detections"])
+        assert any(d["stage1_class"] == "handgun" for d in tar_members["photos/tar_pistol.jpg"]["detections"])
+        assert any(d["stage1_class"] == "bladed_weapon" for d in tar_members["escaped/tar_knife.jpg"]["detections"])
 
         # Preview endpoint renders tar.gz (including sanitized path traversal member) on-the-fly
         for tar_it in tar_items:
@@ -327,7 +327,7 @@ def test_tar_7z_and_zip_bomb_safety_hardening(tmp_path: Path) -> None:
             z7_items = [it for it in items if Path(it["source_path"]).name == "evidence.7z"]
             assert len(z7_items) == 1
             assert z7_items[0]["archive_member"] == "docs/sevenz_pistol.jpg"
-            assert any(d["stage1_class"] == "pistol" for d in z7_items[0]["detections"])
+            assert any(d["stage1_class"] == "handgun" for d in z7_items[0]["detections"])
             prev7 = client.get(f"/api/evidence/{z7_items[0]['id']}/preview")
             assert prev7.status_code == 200 and prev7.content[:3] == b"\xff\xd8\xff"
 
@@ -556,7 +556,7 @@ def test_disk_image_adapter_readonly_pytsk3_parsing(tmp_path: Path) -> None:
         assert disk_item["archive_member"] == "part0/PISTOL.JPG"
         assert disk_item["sha256"] == expected_dd_sha
         assert disk_item["extension_mismatch"] is False
-        assert any(d["stage1_class"] == "pistol" for d in disk_item["detections"])
+        assert any(d["stage1_class"] == "handgun" for d in disk_item["detections"])
 
         # Preview renders directly from read-only FAT12 .dd image!
         prev = client.get(f"/api/evidence/{disk_item['id']}/preview")

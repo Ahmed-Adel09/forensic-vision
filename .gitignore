@@ -35,3 +35,5 @@ ml/*.zip
 
 # Local environment overrides
 .env.local
+models/stage1_v1_backup/
+models/stage1_v2_candidate/

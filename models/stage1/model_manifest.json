@@ -1,0 +1,39 @@
+{
+  "stage": "stage1_v2",
+  "exported_at_utc": "2026-12-22T01:23:47+00:00",
+  "backbone": "yolo26n.pt",
+  "imgsz": 640,
+  "classes": {
+    "0": "handgun",
+    "1": "long_gun",
+    "2": "bladed_weapon"
+  },
+  "test_metrics": {
+    "mAP50": 0.917,
+    "mAP50_95": 0.651,
+    "precision": 0.945,
+    "recall": 0.8533,
+    "per_class_ap50": {
+      "handgun": 0.8947,
+      "long_gun": 0.9393
+    }
+  },
+  "artifacts": {
+    "best.pt": {
+      "size_bytes": 5437125,
+      "sha256": "89d3c09f34e85b0e3197951c7d50844709b9d167c8e30735dee2130db1fdf0ad"
+    },
+    "best.onnx": {
+      "size_bytes": 9853836,
+      "sha256": "b68c1edd320787bacafba5656eb9885ea86e51e189c67d7815d20d8bf6fd718d"
+    },
+    "openvino_int8/best.bin": {
+      "size_bytes": 2553616,
+      "sha256": "c14a4843273ab4cffd0694f6d630cfdcb9e810f9e6e7f2aa615df2d640db1ffc"
+    },
+    "openvino_int8/best.xml": {
+      "size_bytes": 760437,
+      "sha256": "e5b290004d72c8b329299701f11a310b4f87010b70157928305075fa05feb515"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+path: /content/forensic_stage1_v2/stage1_v2_dataset
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: handgun
+  1: long_gun
+  2: bladed_weapon

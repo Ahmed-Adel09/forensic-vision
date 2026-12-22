@@ -339,7 +339,7 @@ def test_health_endpoint_returns_dynamic_stage1_classes_and_notebook_valid(tmp_p
         assert resp.status_code == 200
         body = resp.json()
         assert body["status"] == "ok"
-        assert body["stage1_classes"] == ["pistol", "knife"]
+        assert body["stage1_classes"] == ["handgun", "long_gun", "bladed_weapon"]
         assert body["stage2_active"] is False
 
     # Also verify dynamic 3-class ONNX model support through /api/health

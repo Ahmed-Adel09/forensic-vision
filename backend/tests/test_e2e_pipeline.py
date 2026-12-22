@@ -278,7 +278,7 @@ def test_e2e_forensic_pipeline(tmp_path: Path, messy_evidence_dir: dict[str, Any
         # ------------------------------------------------------------------
         mismatch_resp = client.get(
             f"/api/cases/{case_id}/evidence",
-            params={"extension_mismatch": True, "stage1_class": "pistol"},
+            params={"extension_mismatch": True, "stage1_class": "handgun"},
         )
         assert mismatch_resp.status_code == 200
         mismatch_payload = mismatch_resp.json()
@@ -289,7 +289,7 @@ def test_e2e_forensic_pipeline(tmp_path: Path, messy_evidence_dir: dict[str, Any
         assert disguised_item["file_extension"] == ".txt"
         assert disguised_item["detected_mime"] == "image/jpeg"
         assert disguised_item["sha256"] == sha256_file(messy_evidence_dir["disguised_txt"])
-        assert any(d["stage1_class"] == "pistol" for d in disguised_item["detections"])
+        assert any(d["stage1_class"] == "handgun" for d in disguised_item["detections"])
 
         # ------------------------------------------------------------------
         # 6. Verify in-memory ZIP knife image, video frame timestamps, and EXIF/GPS
@@ -308,7 +308,7 @@ def test_e2e_forensic_pipeline(tmp_path: Path, messy_evidence_dir: dict[str, Any
         ]
         assert len(std_pistol_items) == 1
         std_pistol = std_pistol_items[0]
-        assert any(d["stage1_class"] == "pistol" for d in std_pistol["detections"])
+        assert any(d["stage1_class"] == "handgun" for d in std_pistol["detections"])
         assert std_pistol["exif_json"] is not None
         parsed_exif = json.loads(std_pistol["exif_json"])
         assert parsed_exif.get("camera_make") == "ForensicCam"
@@ -327,7 +327,7 @@ def test_e2e_forensic_pipeline(tmp_path: Path, messy_evidence_dir: dict[str, Any
         ]
         assert len(zip_knife_items) == 1
         zip_knife = zip_knife_items[0]
-        assert any(d["stage1_class"] == "knife" for d in zip_knife["detections"])
+        assert any(d["stage1_class"] == "bladed_weapon" for d in zip_knife["detections"])
 
         zip_benign_items = [
             it for it in archive_items if it["archive_member"] == "photos/benign_park.jpg"
@@ -345,7 +345,7 @@ def test_e2e_forensic_pipeline(tmp_path: Path, messy_evidence_dir: dict[str, Any
         flagged_video_frames = [
             it
             for it in video_items
-            if any(d["stage1_class"] == "pistol" for d in it["detections"])
+            if any(d["stage1_class"] == "handgun" for d in it["detections"])
         ]
         assert len(flagged_video_frames) >= 1
         assert any(it["frame_timestamp_ms"] == 1000 for it in flagged_video_frames)

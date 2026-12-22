@@ -207,7 +207,7 @@ def test_pptx_container_and_member_mismatch_isolation(tmp_path: Path) -> None:
         assert pptx_txt["has_alpha"] is False
         pptx_txt_meta = json.loads(pptx_txt["exif_json"])
         assert pptx_txt_meta["container_extension_mismatch"] is False
-        assert any(d["stage1_class"] == "pistol" for d in pptx_txt["detections"])
+        assert any(d["stage1_class"] == "handgun" for d in pptx_txt["detections"])
 
         # 3) JPEG renamed to fake.pptx: top-level image with extension_mismatch=True
         fake_item = by_key[("fake.pptx", None)]
@@ -215,7 +215,7 @@ def test_pptx_container_and_member_mismatch_isolation(tmp_path: Path) -> None:
         assert fake_item["detected_mime"] == "image/jpeg"
         assert fake_item["file_extension"] == ".pptx"
         assert fake_item["extension_mismatch"] is True
-        assert any(d["stage1_class"] == "pistol" for d in fake_item["detections"])
+        assert any(d["stage1_class"] == "handgun" for d in fake_item["detections"])
 
         # 4) Disguised ZIP (.dat) -> valid photos/valid.png:
         #    member extension_mismatch stays False, container_extension_mismatch explicitly True
@@ -286,7 +286,7 @@ def test_min_scan_dimension_and_query_filter(tmp_path: Path) -> None:
         full = by_name["full_photo.jpg"]
         assert full["image_width"] == 450
         assert full["image_height"] == 253
-        assert any(d["stage1_class"] == "pistol" for d in full["detections"])
+        assert any(d["stage1_class"] == "handgun" for d in full["detections"])
 
         # API min_dimension filter hides tiny_icon_64.png and keeps full_photo.jpg
         filtered = client.get(
