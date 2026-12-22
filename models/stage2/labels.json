@@ -1,0 +1,33 @@
+{
+  "classes": [
+    "bladed_weapon",
+    "graphic_icon",
+    "handgun",
+    "non_weapon_false_positive"
+  ],
+  "input_size": 224,
+  "mean": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "std": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "confidence_threshold": 0.85,
+  "reject_classes": [
+    "non_weapon_false_positive",
+    "graphic_icon"
+  ],
+  "crop_padding": 0.1,
+  "alpha_composite_bg_rgb": [
+    128,
+    128,
+    128
+  ],
+  "backbone": "yolo26n-cls",
+  "exported_at_utc": "2026-12-22T05:26:22+00:00",
+  "model_sha256": "0b74c9500648806fccacb8f86d732d81ca02a9bad9730a05ea61c01f375d98ff"
+}

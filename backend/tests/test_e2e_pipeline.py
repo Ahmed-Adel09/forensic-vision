@@ -35,6 +35,7 @@ BACKEND_DIR = TESTS_DIR.parent
 REPO_ROOT = BACKEND_DIR.parent
 FIXTURES_DIR = TESTS_DIR / "fixtures" / "demo_images"
 MODEL_PATH = REPO_ROOT / "models" / "stage1" / "best.onnx"
+STAGE2_MODEL_PATH = REPO_ROOT / "models" / "stage2" / "best.onnx"
 
 
 def _create_image_with_exif_and_gps(src_path: Path, dst_path: Path) -> None:
@@ -205,7 +206,9 @@ def test_e2e_forensic_pipeline(tmp_path: Path, messy_evidence_dir: dict[str, Any
         # ------------------------------------------------------------------
         health = client.get("/api/health")
         assert health.status_code == 200
-        assert health.json()["status"] == "ok"
+        health_data = health.json()
+        assert health_data["status"] == "ok"
+        assert health_data["stage2_active"] is True
 
         with app.state.db_manager.session_scope() as session:
             journal_mode = session.execute(text("PRAGMA journal_mode")).scalar_one()
@@ -215,6 +218,7 @@ def test_e2e_forensic_pipeline(tmp_path: Path, messy_evidence_dir: dict[str, Any
         # 2. Create case and verify model SHA-256 chain of custody
         # ------------------------------------------------------------------
         expected_model_sha = sha256_file(MODEL_PATH)
+        expected_stage2_sha = sha256_file(STAGE2_MODEL_PATH)
         create_resp = client.post(
             "/api/cases",
             json={
@@ -229,6 +233,8 @@ def test_e2e_forensic_pipeline(tmp_path: Path, messy_evidence_dir: dict[str, Any
         case_id = case_data["id"]
         assert case_data["status"] == "created"
         assert case_data["model_sha256"] == expected_model_sha
+        assert case_data["stage2_active"] is True
+        assert case_data["stage2_model_sha256"] == expected_stage2_sha
         assert case_data["provider"] == "CPUExecutionProvider"
 
         list_resp = client.get("/api/cases")
@@ -350,10 +356,39 @@ def test_e2e_forensic_pipeline(tmp_path: Path, messy_evidence_dir: dict[str, Any
         assert len(flagged_video_frames) >= 1
         assert any(it["frame_timestamp_ms"] == 1000 for it in flagged_video_frames)
 
-        # Verify Stage 2 stub fields remain null
+        # Verify live Stage 2 rejection-gate output and chain-of-custody fields
+        assert completed_case["stage2_active"] is True
+        assert completed_case["stage2_model_sha256"] == expected_stage2_sha
+        reject_classes = {"non_weapon_false_positive", "graphic_icon"}
         all_detections = [d for it in items for d in it["detections"]]
         assert all_detections
-        assert all(d["stage2_subtype"] is None and d["stage2_conf"] is None for d in all_detections)
+        assert all(
+            isinstance(d["stage2_subtype"], str)
+            and bool(d["stage2_subtype"].strip())
+            and isinstance(d["stage2_conf"], float)
+            and 0.0 < d["stage2_conf"] <= 1.0
+            for d in all_detections
+        )
+        assert all(d["stage2_subtype"] not in reject_classes for d in all_detections)
+        assert any(d["stage2_subtype"] == "handgun" for d in std_pistol["detections"])
+        assert any(d["stage2_subtype"] == "bladed_weapon" for d in zip_knife["detections"])
+        std_knife_items = [
+            it for it in items if Path(it["source_path"]).name == "knife_standard.jpg"
+        ]
+        assert len(std_knife_items) == 1
+        assert any(
+            d["stage2_subtype"] == "bladed_weapon" for d in std_knife_items[0]["detections"]
+        )
+        disguised_items = [
+            it for it in items if Path(it["source_path"]).name == "quarterly_notes.txt"
+        ]
+        assert len(disguised_items) == 1
+        assert any(d["stage2_subtype"] == "handgun" for d in disguised_items[0]["detections"])
+        assert any(
+            d["stage2_subtype"] == "handgun"
+            for it in flagged_video_frames
+            for d in it["detections"]
+        )
 
         # ------------------------------------------------------------------
         # 7. Verify resuming completed scan skips processed items with ZERO duplicates
