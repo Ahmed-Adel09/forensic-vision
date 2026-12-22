@@ -29,6 +29,8 @@ ml/prepared_dataset/
 ml/stage1_v2_dataset/
 ml/raw_weapons/
 ml/stage2_crops/
+ml/stage2_crops_*/
+ml/stage2_pool_*/
 ml/runs/
 ml/.venv/
 ml/*.zip
