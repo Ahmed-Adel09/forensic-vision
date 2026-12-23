@@ -1,5 +1,7 @@
 # Forensic Vision AI — Offline Digital Forensic Visual Triage Platform (`v1.0.0`)
 
+[![CI](https://github.com/Ahmed-Adel09/forensic-vision/actions/workflows/ci.yml/badge.svg)](https://github.com/Ahmed-Adel09/forensic-vision/actions/workflows/ci.yml)
+
 A self-contained, strictly read-only, air-gap-friendly digital forensic visual triage platform for weapon detection, fine-grained sub-type classification, SHA-256 chain-of-custody hashing, magic-byte disguised-file detection, hardened in-memory container extraction, perceptual burst deduplication, keyboard-driven analyst triage, and auditable self-contained forensic reporting.
 
 > [!IMPORTANT]
@@ -14,6 +16,8 @@ A self-contained, strictly read-only, air-gap-friendly digital forensic visual t
 | Detection Detail View | Exported Self-Contained HTML Report |
 | :---: | :---: |
 | ![Detection Detail View](docs/screenshots/evidence-detail.png) | ![Exported HTML Report](docs/screenshots/html-report.png) |
+
+*Note: Per-detection latency values shown in UI and report screenshots reflect cold-start or contended demo-scan calls, whereas the [Model Cards](#model-cards--held-out-evaluation) below report warm CPU benchmarks.*
 
 ---
 
@@ -79,13 +83,17 @@ Both ONNX models execute offline on `CPUExecutionProvider` by default (with opti
 
 #### Held-Out Test Evaluation (`1,544` crops: 849 weapons, 695 rejects — `CPUExecutionProvider`)
 
-| Threshold | Total Weapon FRR | Revolver FRR | Semi-Auto FRR | Kitchen Knife FRR | Folding/Tactical FRR | Total Reject Recall | `non_weapon_fp` Recall | `graphic_icon` Recall | Abstentions (`conf < thr`) |
+| Thr | Weapon FRR | Revolver | Semi-Auto | Kitchen | Folding | Reject Rec. | Hard Neg. | Icon | Abstain |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `0.35` (argmax) | 7.42% (63/849) | 15.76% (26/165) | 8.64% (31/359) | 1.19% (2/168) | 2.55% (4/157) | 95.68% (665/695) | 91.76% (334/364) | 100.00% (331/331) | 0.00% (0/1544) |
-| **`0.85` (promoted)** | **4.36% (37/849)** | **9.09% (15/165)** | **4.74% (17/359)** | **1.19% (2/168)** | **1.91% (3/157)** | **90.07% (626/695)** | **81.32% (296/364)** | **99.70% (330/331)** | **14.38% (222/1544)** |
-| `0.90` | 3.30% (28/849) | 7.88% (13/165) | 3.06% (11/359) | 1.19% (2/168) | 1.27% (2/157) | 87.91% (611/695) | 77.20% (281/364) | 99.70% (330/331) | 17.62% (272/1544) |
+| `0.35` | 7.42% | 15.76% | 8.64% | 1.19% | 2.55% | 95.68% | 91.76% | 100.00% | 0.00% |
+| **`0.85`**\* | **4.36%** | **9.09%** | **4.74%** | **1.19%** | **1.91%** | **90.07%** | **81.32%** | **99.70%** | **14.38%** |
+| `0.90` | 3.30% | 7.88% | 3.06% | 1.19% | 1.27% | 87.91% | 77.20% | 99.70% | 17.62% |
+
+\* *Promoted operating threshold (`conf = 0.85`) exact counts on 1,544 crops (849 weapons, 695 rejects): Weapon FRR `37/849` (Revolver `15/165`, Semi-Auto `17/359`, Kitchen `2/168`, Folding `3/157`), Reject Recall `626/695` (Hard Neg. `296/364`, Icon `330/331`), Abstentions `222/1,544` (`0.35` = un-thresholded argmax baseline).*
 
 ![Stage 2 v2 Confusion Matrix](docs/screenshots/stage2-v2-confusion-matrix.png)
+
+*Evaluated at `conf = 0.35` (`argmax`, un-thresholded) on the 1,544-crop held-out test set; the promoted `0.85` threshold lowers revolver false rejections from 26/165 (15.76%) to 15/165 (9.09%).*
 
 - **CPU Latency (`CPUExecutionProvider`, 1,544 crops):** **3.54 ms/crop** mean (`3.17 ms` median, `5.42 ms` P95) for preprocess + ONNX inference; **3.93 ms/crop** end-to-end `OnnxStage2Classifier.classify()`.
 - **Unseen End-to-End Smoke Check (`backend/tests/fixtures/demo_images/`, 15 strictly unseen files):** `0/5` negative false positives, `0` weapon false rejections at promoted `conf = 0.85` (`10/11` detections accurately sub-typed above `0.79`; the lone `0.67` crop cleanly abstains).
