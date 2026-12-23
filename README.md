@@ -7,6 +7,16 @@ A self-contained, strictly read-only, air-gap-friendly digital forensic visual t
 
 ---
 
+## Screenshots
+
+![Forensic Vision Triage Grid](docs/screenshots/triage-grid.png)
+
+| Detection Detail View | Exported Self-Contained HTML Report |
+| :---: | :---: |
+| ![Detection Detail View](docs/screenshots/evidence-detail.png) | ![Exported HTML Report](docs/screenshots/html-report.png) |
+
+---
+
 ## Key Capabilities (`v1.0.0`)
 
 - **Strictly Read-Only Ingestion & Chain of Custody:** Never modifies source evidence files or timestamps. Computes SHA-256 hashes for evidence files, archive containers, inner archive members, and active Stage 1 / Stage 2 ONNX model weights, persisting them across SQLite metadata, chronological `audit_logs`, and all exported reports.
@@ -74,6 +84,8 @@ Both ONNX models execute offline on `CPUExecutionProvider` by default (with opti
 | `0.35` (argmax) | 7.42% (63/849) | 15.76% (26/165) | 8.64% (31/359) | 1.19% (2/168) | 2.55% (4/157) | 95.68% (665/695) | 91.76% (334/364) | 100.00% (331/331) | 0.00% (0/1544) |
 | **`0.85` (promoted)** | **4.36% (37/849)** | **9.09% (15/165)** | **4.74% (17/359)** | **1.19% (2/168)** | **1.91% (3/157)** | **90.07% (626/695)** | **81.32% (296/364)** | **99.70% (330/331)** | **14.38% (222/1544)** |
 | `0.90` | 3.30% (28/849) | 7.88% (13/165) | 3.06% (11/359) | 1.19% (2/168) | 1.27% (2/157) | 87.91% (611/695) | 77.20% (281/364) | 99.70% (330/331) | 17.62% (272/1544) |
+
+![Stage 2 v2 Confusion Matrix](docs/screenshots/stage2-v2-confusion-matrix.png)
 
 - **CPU Latency (`CPUExecutionProvider`, 1,544 crops):** **3.54 ms/crop** mean (`3.17 ms` median, `5.42 ms` P95) for preprocess + ONNX inference; **3.93 ms/crop** end-to-end `OnnxStage2Classifier.classify()`.
 - **Unseen End-to-End Smoke Check (`backend/tests/fixtures/demo_images/`, 15 strictly unseen files):** `0/5` negative false positives, `0` weapon false rejections at promoted `conf = 0.85` (`10/11` detections accurately sub-typed above `0.79`; the lone `0.67` crop cleanly abstains).

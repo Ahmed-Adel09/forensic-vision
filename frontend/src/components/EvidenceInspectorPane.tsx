@@ -463,7 +463,7 @@ export function EvidenceInspectorPane({
                 alt={`Annotated forensic evidence #${item.id}`}
                 onClick={() => setLightbox(true)}
                 onError={() => setImageError(true)}
-                className="max-h-[480px] w-full cursor-zoom-in object-contain"
+                className="max-h-[400px] w-full cursor-zoom-in object-contain"
               />
             )}
           </div>
@@ -517,66 +517,72 @@ export function EvidenceInspectorPane({
                 )}
 
                 {/* Active Detection Telemetry Strip */}
-                <div className="grid grid-cols-2 gap-2 rounded border border-zinc-800/80 bg-zinc-950/75 p-2.5 font-mono text-[11px] sm:grid-cols-5">
-                  <div>
-                    <div className="text-[9px] uppercase text-zinc-500">
-                      Stage 1 Class
-                    </div>
-                    <div className="mt-1">
-                      <ClassBadge
-                        stage1Class={activeDetection.stage1_class}
-                        confidence={activeDetection.stage1_conf}
-                        compact
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="text-[9px] uppercase text-zinc-500">
-                      Stage 2 Sub-Type
-                    </div>
-                    <div className="mt-1">
-                      {activeDetection.stage2_subtype ? (
-                        <Stage2SubtypeBadge
-                          subtype={activeDetection.stage2_subtype}
-                          confidence={activeDetection.stage2_conf}
+                <div className="space-y-2.5 rounded border border-zinc-800/80 bg-zinc-950/75 p-2.5 font-mono text-[11px]">
+                  <div className="flex flex-wrap items-start gap-x-5 gap-y-2">
+                    <div className="min-w-0">
+                      <div className="text-[9px] uppercase text-zinc-500">
+                        Stage 1 Class
+                      </div>
+                      <div className="mt-1">
+                        <ClassBadge
+                          stage1Class={activeDetection.stage1_class}
+                          confidence={activeDetection.stage1_conf}
                           compact
+                          noWrap
                         />
-                      ) : (
-                        <span className="rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[10px] text-zinc-500">
-                          {stage2Active ? "Abstained" : "Stage 2 Inactive"}
-                        </span>
-                      )}
+                      </div>
+                    </div>
+
+                    <div className="min-w-0">
+                      <div className="text-[9px] uppercase text-zinc-500">
+                        Stage 2 Sub-Type
+                      </div>
+                      <div className="mt-1">
+                        {activeDetection.stage2_subtype ? (
+                          <Stage2SubtypeBadge
+                            subtype={activeDetection.stage2_subtype}
+                            confidence={activeDetection.stage2_conf}
+                            compact
+                            noWrap
+                          />
+                        ) : (
+                          <span className="inline-block whitespace-nowrap rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[10px] text-zinc-500">
+                            {stage2Active ? "Abstained" : "Stage 2 Inactive"}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
-                  <div>
-                    <div className="text-[9px] uppercase text-zinc-500">
-                      BBox (xyxy)
+                  <div className="grid grid-cols-3 gap-3 border-t border-zinc-800/70 pt-2">
+                    <div className="min-w-0">
+                      <div className="text-[9px] uppercase text-zinc-500">
+                        BBox (xyxy)
+                      </div>
+                      <div className="mt-0.5 whitespace-nowrap text-zinc-300 tabular-nums">
+                        [{Math.round(activeDetection.bbox_x1)},{" "}
+                        {Math.round(activeDetection.bbox_y1)},{" "}
+                        {Math.round(activeDetection.bbox_x2)},{" "}
+                        {Math.round(activeDetection.bbox_y2)}]
+                      </div>
                     </div>
-                    <div className="mt-1 text-zinc-300 tabular-nums">
-                      [{Math.round(activeDetection.bbox_x1)},{" "}
-                      {Math.round(activeDetection.bbox_y1)},{" "}
-                      {Math.round(activeDetection.bbox_x2)},{" "}
-                      {Math.round(activeDetection.bbox_y2)}]
-                    </div>
-                  </div>
 
-                  <div>
-                    <div className="text-[9px] uppercase text-zinc-500">
-                      Inference
+                    <div className="min-w-0">
+                      <div className="text-[9px] uppercase text-zinc-500">
+                        Inference
+                      </div>
+                      <div className="mt-0.5 whitespace-nowrap text-zinc-300 tabular-nums">
+                        {activeDetection.inference_ms.toFixed(1)} ms
+                      </div>
                     </div>
-                    <div className="mt-1 text-zinc-300 tabular-nums">
-                      {activeDetection.inference_ms.toFixed(1)} ms
-                    </div>
-                  </div>
 
-                  <div>
-                    <div className="text-[9px] uppercase text-zinc-500">
-                      Detection ID
-                    </div>
-                    <div className="mt-1 text-zinc-300 tabular-nums">
-                      #{activeDetection.id}
+                    <div className="min-w-0">
+                      <div className="text-[9px] uppercase text-zinc-500">
+                        Detection ID
+                      </div>
+                      <div className="mt-0.5 whitespace-nowrap text-zinc-300 tabular-nums">
+                        #{activeDetection.id}
+                      </div>
                     </div>
                   </div>
                 </div>

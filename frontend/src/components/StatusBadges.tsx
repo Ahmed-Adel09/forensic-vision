@@ -171,18 +171,20 @@ export function ClassBadge({
   stage1Class,
   confidence,
   compact = false,
+  noWrap = false,
 }: {
   stage1Class: string;
   confidence?: number;
   compact?: boolean;
+  noWrap?: boolean;
 }) {
   const styles = getStage1ClassColors(stage1Class).badge;
 
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded border font-mono font-semibold uppercase tracking-wide tabular-nums ${styles} ${
-        compact ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-0.5 text-[11px]"
-      }`}
+        noWrap ? "whitespace-nowrap " : ""
+      }${compact ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-0.5 text-[11px]"}`}
     >
       <span>{formatStage1ClassLabel(stage1Class)}</span>
       {typeof confidence === "number" && (
@@ -202,10 +204,12 @@ export function Stage2SubtypeBadge({
   subtype,
   confidence,
   compact = false,
+  noWrap = false,
 }: {
   subtype: string | null | undefined;
   confidence?: number | null;
   compact?: boolean;
+  noWrap?: boolean;
 }) {
   if (!subtype) return null;
 
@@ -222,8 +226,8 @@ export function Stage2SubtypeBadge({
           : `Stage 2 fine-grained weapon sub-type: ${subtype}`
       }
       className={`inline-flex items-center gap-1 rounded border font-mono font-semibold tracking-wide tabular-nums ${styles} ${
-        compact ? "px-1.5 py-0.5 text-[9px]" : "px-2 py-0.5 text-[11px]"
-      }`}
+        noWrap ? "whitespace-nowrap " : ""
+      }${compact ? "px-1.5 py-0.5 text-[9px]" : "px-2 py-0.5 text-[11px]"}`}
     >
       <span className="opacity-70">S2:</span>
       <span>{subtype.replace(/_/g, " ")}</span>
