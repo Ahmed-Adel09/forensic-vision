@@ -1,39 +1,171 @@
 {
-  "stage": "stage1_v2",
-  "exported_at_utc": "2026-12-22T01:23:47+00:00",
+  "stage": "stage1_v3",
+  "version": "v1.1",
+  "exported_at_utc": "2026-12-24T10:27:14+00:00",
   "backbone": "yolo26n.pt",
   "imgsz": 640,
+  "epochs": 60,
+  "batch": 32,
+  "patience": 15,
+  "seed": 42,
   "classes": {
     "0": "handgun",
     "1": "long_gun",
     "2": "bladed_weapon"
   },
+  "sources": {
+    "base_dasci_zip": "prepared_dataset.zip",
+    "long_gun_zip": "long_gun_dataset_v3.zip",
+    "holdout_zip": "long_gun_holdout_demo.zip",
+    "coco_limit": 3000,
+    "synthetic_icons": 1200
+  },
+  "dataset_audit": {
+    "splits": {
+      "train": {
+        "total_images": 8800,
+        "hard_negative_images": 3025,
+        "hard_negative_pct": 34.38,
+        "boxes_by_class": {
+          "handgun": 2432,
+          "long_gun": 3042,
+          "bladed_weapon": 1504
+        },
+        "images_with_class": {
+          "handgun": 2090,
+          "long_gun": 2231,
+          "bladed_weapon": 1454
+        },
+        "total_boxes": 6978
+      },
+      "val": {
+        "total_images": 1885,
+        "hard_negative_images": 648,
+        "hard_negative_pct": 34.38,
+        "boxes_by_class": {
+          "handgun": 509,
+          "long_gun": 672,
+          "bladed_weapon": 323
+        },
+        "images_with_class": {
+          "handgun": 448,
+          "long_gun": 477,
+          "bladed_weapon": 312
+        },
+        "total_boxes": 1504
+      },
+      "test": {
+        "total_images": 1885,
+        "hard_negative_images": 648,
+        "hard_negative_pct": 34.38,
+        "boxes_by_class": {
+          "handgun": 507,
+          "long_gun": 632,
+          "bladed_weapon": 328
+        },
+        "images_with_class": {
+          "handgun": 448,
+          "long_gun": 477,
+          "bladed_weapon": 312
+        },
+        "total_boxes": 1467
+      }
+    },
+    "zero_split_leakage_verified": true,
+    "zero_holdout_demo_overlap_verified": true,
+    "demo_images_checked": false,
+    "demo_images_pruned_count": 0
+  },
   "test_metrics": {
-    "mAP50": 0.917,
-    "mAP50_95": 0.651,
-    "precision": 0.945,
-    "recall": 0.8533,
+    "mAP50": 0.8791,
+    "mAP50_95": 0.6093,
+    "precision": 0.9175,
+    "recall": 0.8026,
+    "ap_class_index": [
+      0,
+      1,
+      2
+    ],
     "per_class_ap50": {
-      "handgun": 0.8947,
-      "long_gun": 0.9393
+      "handgun": 0.8878,
+      "long_gun": 0.8173,
+      "bladed_weapon": 0.9322
+    },
+    "per_class_ap50_95": {
+      "handgun": 0.6807,
+      "long_gun": 0.5228,
+      "bladed_weapon": 0.6244
+    },
+    "per_class_precision": {
+      "handgun": 0.9102,
+      "long_gun": 0.8979,
+      "bladed_weapon": 0.9444
+    },
+    "per_class_recall": {
+      "handgun": 0.8047,
+      "long_gun": 0.7373,
+      "bladed_weapon": 0.8659
+    },
+    "per_class_metrics": {
+      "handgun": {
+        "class_id": 0,
+        "ap50": 0.8878,
+        "ap50_95": 0.6807,
+        "precision": 0.9102,
+        "recall": 0.8047
+      },
+      "long_gun": {
+        "class_id": 1,
+        "ap50": 0.8173,
+        "ap50_95": 0.5228,
+        "precision": 0.8979,
+        "recall": 0.7373
+      },
+      "bladed_weapon": {
+        "class_id": 2,
+        "ap50": 0.9322,
+        "ap50_95": 0.6244,
+        "precision": 0.9444,
+        "recall": 0.8659
+      }
     }
   },
   "artifacts": {
     "best.pt": {
-      "size_bytes": 5437125,
-      "sha256": "89d3c09f34e85b0e3197951c7d50844709b9d167c8e30735dee2130db1fdf0ad"
+      "size_bytes": 5437189,
+      "sha256": "b3f6b9031481d97480787a549e6bdc4ce210e81ed74dbd8ab85dbffeb43763de"
     },
     "best.onnx": {
       "size_bytes": 9853836,
-      "sha256": "b68c1edd320787bacafba5656eb9885ea86e51e189c67d7815d20d8bf6fd718d"
+      "sha256": "93b40201434343cc55fcd2299e0324008fab3a98cb69fc1e8e7c0549e051dbe5"
+    },
+    "results.csv": {
+      "size_bytes": 7656,
+      "sha256": "847a8e05b835ebafeca6167c3ab520744c821004c000039ceda897e28d34642b"
+    },
+    "confusion_matrix.png": {
+      "size_bytes": 96220,
+      "sha256": "78bd6b5c716e1032bfc66568016338d9c2b7a791fb41cc16cedfba87582b4e35"
+    },
+    "confusion_matrix_normalized.png": {
+      "size_bytes": 105591,
+      "sha256": "a8a05da725fcbb2c5575e834e97b4e4986ad9a8e9e6920fd15995cb1648a48bf"
+    },
+    "data_stage1_v3.yaml": {
+      "size_bytes": 160,
+      "sha256": "588ef87a2c2098a1b98eadd03f30a19e37003c3ca932d71c32ddc433b8d899d7"
     },
     "openvino_int8/best.bin": {
-      "size_bytes": 2553616,
-      "sha256": "c14a4843273ab4cffd0694f6d630cfdcb9e810f9e6e7f2aa615df2d640db1ffc"
+      "size_bytes": 2553612,
+      "sha256": "f0d6bc2d29145ba35a1cc47a8a0a022b9f7f86292e0692ae282c8d3bcfe42c02"
     },
     "openvino_int8/best.xml": {
-      "size_bytes": 760437,
-      "sha256": "e5b290004d72c8b329299701f11a310b4f87010b70157928305075fa05feb515"
+      "size_bytes": 760433,
+      "sha256": "80be63eb522400c980e66bef52ad2d613f1793dacf331fb86bbffd526ad234c1"
+    },
+    "openvino_int8/metadata.yaml": {
+      "size_bytes": 600,
+      "sha256": "7de505eed94b1da5f86226ba556f949bccee15583d07fa68c972a9910b0296dc"
     }
   }
 }

@@ -1,0 +1,258 @@
+{
+  "stage": "stage2_v3",
+  "version": "v1.1",
+  "exported_at_utc": "2026-12-24T21:55:54+00:00",
+  "backbone": "yolo26n-cls",
+  "input_size": 224,
+  "epochs": 35,
+  "batch_size": 64,
+  "seed": 42,
+  "classes": [
+    "folding_tactical_knife",
+    "graphic_icon",
+    "kitchen_knife",
+    "non_weapon_false_positive",
+    "revolver",
+    "rifle",
+    "semi_auto_pistol",
+    "shotgun"
+  ],
+  "reject_classes": [
+    "non_weapon_false_positive",
+    "graphic_icon"
+  ],
+  "recommended_confidence_threshold": 0.85,
+  "train_class_oversample": {},
+  "sources": {
+    "v2_crops_zip": "stage2_crops_v2.zip",
+    "long_gun_crops_zip": "long_gun_crops_v3.zip",
+    "holdout_guard_zip": "long_gun_holdout_demo.zip"
+  },
+  "dataset_audit": {
+    "raw_counts": {
+      "folding_tactical_knife": {
+        "train": 719,
+        "val": 145,
+        "test": 157,
+        "total": 1021
+      },
+      "graphic_icon": {
+        "train": 1539,
+        "val": 330,
+        "test": 331,
+        "total": 2200
+      },
+      "kitchen_knife": {
+        "train": 787,
+        "val": 173,
+        "test": 168,
+        "total": 1128
+      },
+      "non_weapon_false_positive": {
+        "train": 1593,
+        "val": 343,
+        "test": 364,
+        "total": 2300
+      },
+      "revolver": {
+        "train": 668,
+        "val": 147,
+        "test": 165,
+        "total": 980
+      },
+      "rifle": {
+        "train": 1728,
+        "val": 396,
+        "test": 361,
+        "total": 2485
+      },
+      "semi_auto_pistol": {
+        "train": 1723,
+        "val": 368,
+        "test": 359,
+        "total": 2450
+      },
+      "shotgun": {
+        "train": 1128,
+        "val": 233,
+        "test": 236,
+        "total": 1597
+      }
+    },
+    "effective_train_counts": {
+      "folding_tactical_knife": 719,
+      "graphic_icon": 1539,
+      "kitchen_knife": 787,
+      "non_weapon_false_positive": 1593,
+      "revolver": 668,
+      "rifle": 1728,
+      "semi_auto_pistol": 1723,
+      "shotgun": 1128
+    },
+    "train_imbalance_ratio_all8": 2.587,
+    "train_imbalance_ratio_weapons6": 2.587,
+    "zero_crop_sha256_leakage_verified": true,
+    "zero_source_sha256_leakage_verified": true,
+    "zero_holdout_overlap_verified": true
+  },
+  "test_metrics": {
+    "overall_top1_accuracy": 0.8389,
+    "macro_f1": 0.8202,
+    "weighted_f1": 0.8387,
+    "per_class_metrics": {
+      "folding_tactical_knife": {
+        "precision": 0.75,
+        "recall": 0.7261,
+        "f1": 0.7379,
+        "support": 157
+      },
+      "graphic_icon": {
+        "precision": 0.9881,
+        "recall": 1.0,
+        "f1": 0.994,
+        "support": 331
+      },
+      "kitchen_knife": {
+        "precision": 0.7344,
+        "recall": 0.8393,
+        "f1": 0.7833,
+        "support": 168
+      },
+      "non_weapon_false_positive": {
+        "precision": 0.8437,
+        "recall": 0.7857,
+        "f1": 0.8137,
+        "support": 364
+      },
+      "revolver": {
+        "precision": 0.7412,
+        "recall": 0.7636,
+        "f1": 0.7522,
+        "support": 165
+      },
+      "rifle": {
+        "precision": 0.8311,
+        "recall": 0.8726,
+        "f1": 0.8514,
+        "support": 361
+      },
+      "semi_auto_pistol": {
+        "precision": 0.8825,
+        "recall": 0.8579,
+        "f1": 0.8701,
+        "support": 359
+      },
+      "shotgun": {
+        "precision": 0.7778,
+        "recall": 0.7415,
+        "f1": 0.7592,
+        "support": 236
+      }
+    },
+    "rifle_shotgun_confusion": {
+      "rifle_total": 361,
+      "shotgun_total": 236,
+      "rifle_pred_as_shotgun_argmax": 24,
+      "rifle_pred_as_shotgun_rate": 0.066482,
+      "shotgun_pred_as_rifle_argmax": 27,
+      "shotgun_pred_as_rifle_rate": 0.114407,
+      "combined_rs_swap_count": 51,
+      "combined_rs_swap_rate": 0.085427
+    },
+    "gate_at_recommended_thr": {
+      "threshold": 0.85,
+      "coverage": 0.81971,
+      "abstention_rate": 0.18029,
+      "accepted_count": 1755,
+      "selective_accuracy": 0.91339,
+      "weapon_frr": 0.016598,
+      "weapon_false_rejections": 24,
+      "reject_class_recall": 0.833094,
+      "rifle_to_shotgun": 11,
+      "shotgun_to_rifle": 15,
+      "frr_folding_tactical_knife": 0.0,
+      "frr_kitchen_knife": 0.0,
+      "frr_revolver": 0.036364,
+      "frr_rifle": 0.00831,
+      "frr_semi_auto_pistol": 0.030641,
+      "frr_shotgun": 0.016949
+    }
+  },
+  "onnx_pytorch_parity": {
+    "samples_tested": 32,
+    "top1_agreement": 1.0,
+    "top1_matches": 32,
+    "max_abs_prob_diff": 3.53e-06,
+    "max_top1_prob_diff": 3.53e-06,
+    "preprocessing": "cv2.resize(INTER_LINEAR)+RGB+[0,1]+(x-mean)/std (classifier.py 1:1)"
+  },
+  "plot_export": {
+    "copied_svgs": [
+      "confusion_matrix.svg",
+      "confusion_matrix_normalized.svg",
+      "eval_plots/ultralytics_val_confusion_matrix.svg",
+      "eval_plots/ultralytics_val_confusion_matrix_normalized.svg",
+      "results.svg"
+    ],
+    "copied_pngs": [],
+    "rendered_pngs": []
+  },
+  "artifacts": {
+    "best.onnx": {
+      "size_bytes": 6191812,
+      "sha256": "1f3f5a3887c4f6a1b578ca11ee9b7e576013e19335e633f336618285121d3f86"
+    },
+    "best.pt": {
+      "size_bytes": 3203906,
+      "sha256": "6036fb77eb1f955eb19e6bf15977a142756f2722a4f8fe51df56a90699085918"
+    },
+    "confusion_matrix.png": {
+      "size_bytes": 141834,
+      "sha256": "f67ddc5d2ef43bb11ffcd9e11bdd0ce9a4fd66e59ba0ea8d6100ebe4beb94c8b"
+    },
+    "confusion_matrix.svg": {
+      "size_bytes": 19427,
+      "sha256": "3ddf49cffc35971acc1a3594a78fa80f0774ec4f63d2e20ca60881da1d12dfbe"
+    },
+    "confusion_matrix_normalized.png": {
+      "size_bytes": 174268,
+      "sha256": "782893a35b85ab7def916a5d0c042cda819c6fa66e05c1307809ba5aacadb903"
+    },
+    "confusion_matrix_normalized.svg": {
+      "size_bytes": 18397,
+      "sha256": "a6f06ad6ce269cabffb325331b5d9954d6f95ce2c3bfc291497352e89e933772"
+    },
+    "eval_metrics.json": {
+      "size_bytes": 9004,
+      "sha256": "c78b9785238e79c999a2a2986a8735b3090a9a0ab83ba02c355a0fcfb82e551d"
+    },
+    "eval_plots/ultralytics_val_confusion_matrix.svg": {
+      "size_bytes": 19257,
+      "sha256": "27c634048a5391be2796122a3e3da6280332265593fbeb766d5142a146867a5d"
+    },
+    "eval_plots/ultralytics_val_confusion_matrix_normalized.svg": {
+      "size_bytes": 18547,
+      "sha256": "59d33d5415d1b55c95213e331a04019c1cf2578dbf9c747b53e12b164ca887e0"
+    },
+    "labels.json": {
+      "size_bytes": 660,
+      "sha256": "d39159435466a576b76185defb611311c0abafac6550aad9e4541f39b5d26957"
+    },
+    "results.csv": {
+      "size_bytes": 2809,
+      "sha256": "43a647468e74ad25540938373b67e16f96cde0255e31921a65a40ebb419e5c88"
+    },
+    "results.svg": {
+      "size_bytes": 13778,
+      "sha256": "29b430cbc15e6c14a0f83f68a1a5fedb47f3b9b0fd99a717f420ba07ea9a2b76"
+    },
+    "threshold_sweep.csv": {
+      "size_bytes": 1339,
+      "sha256": "c3499fab9080f54d17cc94b164da052b457ef819b3afb7c3809ac42705a38407"
+    },
+    "threshold_sweep.json": {
+      "size_bytes": 5022,
+      "sha256": "65a211849c39a0727e8ba79a75fbc80ddfa4b2543351d5e80eb585f680610ca8"
+    }
+  }
+}

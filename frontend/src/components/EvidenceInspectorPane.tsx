@@ -47,6 +47,7 @@ import {
   ClassBadge,
   ClusterCountBadge,
   ExtensionMismatchBadge,
+  formatStage1ClassLabel,
   LowResGraphicBadge,
   MediaTypeBadge,
   ReviewStatusBadge,
@@ -507,7 +508,7 @@ export function EvidenceInspectorPane({
                         >
                           <ReviewStatusDot status={det.review_status} />
                           <span>
-                            #{idx + 1} {det.stage1_class}{" "}
+                            #{idx + 1} {formatStage1ClassLabel(det.stage1_class)}{" "}
                             {formatConfidence(det.stage1_conf)}
                           </span>
                         </button>

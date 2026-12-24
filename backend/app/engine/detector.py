@@ -21,7 +21,12 @@ from app.engine.hashing import sha256_model
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_CUSTOM_CLASSES: dict[int, str] = {0: "pistol", 1: "knife"}
+DEFAULT_CUSTOM_CLASSES: dict[int, str] = {
+    0: "handgun",
+    1: "long_gun",
+    2: "bladed_weapon",
+}
+LEGACY_V1_CUSTOM_CLASSES: dict[int, str] = {0: "pistol", 1: "knife"}
 DEFAULT_NMS_IOU = 0.45
 
 OPENVINO_PROVIDER_NAME = "OpenVINOExecutionProvider"
@@ -61,8 +66,10 @@ def parse_onnx_class_names(session: ort.InferenceSession) -> dict[int, str]:
 
     out_shape = session.get_outputs()[0].shape
     numeric_dims = [d for d in out_shape[1:] if isinstance(d, int)]
-    if 6 in numeric_dims:
+    if 7 in numeric_dims:
         return dict(DEFAULT_CUSTOM_CLASSES)
+    if 6 in numeric_dims:
+        return dict(LEGACY_V1_CUSTOM_CLASSES)
     return {i: f"class_{i}" for i in range(80)}
 
 

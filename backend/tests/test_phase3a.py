@@ -17,6 +17,7 @@ from app.config import Settings
 from app.engine.detector import Stage1Detector
 from app.main import create_app
 from tests.test_e2e_pipeline import (
+    FIXTURES_DIR,
     MODEL_PATH,
     REPO_ROOT,
     _snapshot_directory,
@@ -308,9 +309,11 @@ def test_unavailable_provider_fallback_and_telemetry(tmp_path: Path) -> None:
         assert final_msg["requested_provider"] == "NonExistentHardwareEP"
         assert final_msg["provider_fallback"] is True
 
+        expected_demo_count = len(list(FIXTURES_DIR.glob("*.jpg")))
+        assert expected_demo_count >= 19
         case_after = _wait_for_case_terminal(client, case_id)
         assert case_after["provider"] == "CPUExecutionProvider"
-        assert case_after["total_files_scanned"] == 15
+        assert case_after["total_files_scanned"] == expected_demo_count
 
         audit_logs = client.get(f"/api/cases/{case_id}/audit-logs").json()
         fallback_logs = [l for l in audit_logs if l["event_type"] == "provider_fallback"]

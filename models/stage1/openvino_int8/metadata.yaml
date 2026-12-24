@@ -1,7 +1,7 @@
-description: Ultralytics YOLO26n model trained on /content/forensic_stage1_v2/exports/stage1_v2/data_stage1_v2.yaml
+description: Ultralytics YOLO26n model trained on /content/forensic_stage1_v3/exports/stage1_v3/data_stage1_v3.yaml
 author: Ultralytics
-date: "2026-12-22T01:18:10.053540+00:00"
-version: "8.4.251"
+date: "2026-12-24T10:24:32.613441+00:00"
+version: "8.4.254"
 license: AGPL-3.0 License (https://ultralytics.com/license)
 docs: https://docs.ultralytics.com
 stride: 32
@@ -16,7 +16,7 @@ names:
   1: long_gun
   2: bladed_weapon
 args:
-  data: /content/forensic_stage1_v2/exports/stage1_v2/data_stage1_v2.yaml
+  data: /content/forensic_stage1_v3/exports/stage1_v3/data_stage1_v3.yaml
   batch: 1
   fraction: 1.0
   quantize: 8

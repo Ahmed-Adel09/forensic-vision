@@ -62,8 +62,9 @@ export function CaseWorkspace({ caseId }: CaseWorkspaceProps) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
 
-  // Active Stage 1 ONNX model classes reported by /api/health
+  // Active Stage 1 & Stage 2 ONNX model classes reported by /api/health
   const [modelStage1Classes, setModelStage1Classes] = useState<string[]>([]);
+  const [modelStage2Subtypes, setModelStage2Subtypes] = useState<string[]>([]);
 
   // Evidence state
   const [evidenceData, setEvidenceData] = useState<PaginatedEvidenceResponse>({
@@ -209,16 +210,29 @@ export function CaseWorkspace({ caseId }: CaseWorkspaceProps) {
   ]);
 
   const observedSubtypes = useMemo(() => {
-    const found = new Set<string>();
+    const merged: string[] = [];
+    const seen = new Set<string>();
+    const addSubtype = (sub: string | null | undefined) => {
+      if (!sub) return;
+      const trimmed = sub.trim();
+      if (!trimmed) return;
+      const key = trimmed.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        merged.push(trimmed);
+      }
+    };
+
+    for (const sub of modelStage2Subtypes) {
+      addSubtype(sub);
+    }
     for (const item of evidenceData.items) {
       for (const det of item.detections) {
-        if (det.stage2_subtype) {
-          found.add(det.stage2_subtype);
-        }
+        addSubtype(det.stage2_subtype);
       }
     }
-    return Array.from(found).sort();
-  }, [evidenceData.items]);
+    return merged;
+  }, [modelStage2Subtypes, evidenceData.items]);
 
   // Load case metadata
   const fetchCaseMetadata = useCallback(async () => {
@@ -355,6 +369,9 @@ export function CaseWorkspace({ caseId }: CaseWorkspaceProps) {
       .then((health) => {
         if (Array.isArray(health.stage1_classes) && health.stage1_classes.length > 0) {
           setModelStage1Classes(health.stage1_classes);
+        }
+        if (Array.isArray(health.stage2_classes) && health.stage2_classes.length > 0) {
+          setModelStage2Subtypes(health.stage2_classes);
         }
       })
       .catch(() => {

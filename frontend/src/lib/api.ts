@@ -27,6 +27,7 @@ export interface HealthResponse {
   version: string;
   stage1_classes?: string[];
   stage2_active?: boolean;
+  stage2_classes?: string[];
 }
 
 export interface FolderPickResponse {

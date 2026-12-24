@@ -440,8 +440,16 @@ def test_build_stage2_crops_zero_split_leakage(tmp_path: Path) -> None:
 
 
 def test_ml_colab_notebooks_are_valid_json() -> None:
-    """Verify both Phase 3B Colab notebooks are valid nbformat v4 JSON documents."""
-    for nb_name in ("train_stage1_v2.ipynb", "train_stage2_cls.ipynb"):
+    """Verify Phase 3B & v1.1 Colab notebooks are valid nbformat v4 JSON documents."""
+    for nb_name in (
+        "train_stage1_v2.ipynb",
+        "train_stage2_cls.ipynb",
+        "build_openimages_long_gun.ipynb",
+        "autolabel_long_gun_subtypes.ipynb",
+        "merge_extra_shotgun.ipynb",
+        "train_stage1_v3.ipynb",
+        "train_stage2_v3.ipynb",
+    ):
         nb_path = REPO_ROOT / "ml" / nb_name
         assert nb_path.is_file(), f"Missing notebook: {nb_path}"
         nb = json.loads(nb_path.read_text(encoding="utf-8"))
