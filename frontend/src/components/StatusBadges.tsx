@@ -200,6 +200,16 @@ const STAGE2_REJECT_SUBTYPES = new Set([
   "replica_toy",
 ]);
 
+const STAGE2_LONG_GUN_SUBTYPES = new Set(["rifle", "shotgun"]);
+const STAGE2_BLADED_SUBTYPES = new Set([
+  "kitchen_knife",
+  "folding_tactical_knife",
+]);
+
+export function formatStage2SubtypeLabel(subtype: string): string {
+  return subtype.replace(/_/g, " ");
+}
+
 export function Stage2SubtypeBadge({
   subtype,
   confidence,
@@ -213,10 +223,15 @@ export function Stage2SubtypeBadge({
 }) {
   if (!subtype) return null;
 
-  const isReject = STAGE2_REJECT_SUBTYPES.has(subtype.toLowerCase());
+  const normalized = subtype.trim().toLowerCase();
+  const isReject = STAGE2_REJECT_SUBTYPES.has(normalized);
   const styles = isReject
     ? "border-amber-500/45 bg-amber-500/10 text-amber-300"
-    : "border-fuchsia-500/45 bg-fuchsia-500/15 text-fuchsia-200";
+    : STAGE2_LONG_GUN_SUBTYPES.has(normalized)
+      ? "border-purple-500/50 bg-purple-500/20 text-purple-200"
+      : STAGE2_BLADED_SUBTYPES.has(normalized)
+        ? "border-orange-500/45 bg-orange-500/15 text-orange-200"
+        : "border-fuchsia-500/45 bg-fuchsia-500/15 text-fuchsia-200";
 
   return (
     <span
@@ -230,7 +245,7 @@ export function Stage2SubtypeBadge({
       }${compact ? "px-1.5 py-0.5 text-[9px]" : "px-2 py-0.5 text-[11px]"}`}
     >
       <span className="opacity-70">S2:</span>
-      <span>{subtype.replace(/_/g, " ")}</span>
+      <span>{formatStage2SubtypeLabel(subtype)}</span>
       {typeof confidence === "number" && (
         <span className="opacity-90">{formatConfidence(confidence)}</span>
       )}

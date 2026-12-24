@@ -19,14 +19,15 @@ import cv2
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
-from PIL import Image
+from PIL import Image, ImageDraw
 from PIL.TiffImagePlugin import IFDRational
 from sqlalchemy import func, select, text
 
 from app.config import Settings
 from app.db.models import AuditLog, Detection, EvidenceItem
-from app.engine.classifier import NoOpStage2Classifier
+from app.engine.classifier import NoOpStage2Classifier, OnnxStage2Classifier
 from app.engine.detector import resolve_execution_providers
+from app.engine.extractors import decode_image_with_metadata
 from app.engine.hashing import sha256_file
 from app.main import create_app
 
@@ -36,6 +37,7 @@ REPO_ROOT = BACKEND_DIR.parent
 FIXTURES_DIR = TESTS_DIR / "fixtures" / "demo_images"
 MODEL_PATH = REPO_ROOT / "models" / "stage1" / "best.onnx"
 STAGE2_MODEL_PATH = REPO_ROOT / "models" / "stage2" / "best.onnx"
+STAGE2_LABELS_PATH = REPO_ROOT / "models" / "stage2" / "labels.json"
 
 
 def _create_image_with_exif_and_gps(src_path: Path, dst_path: Path) -> None:
@@ -208,7 +210,19 @@ def test_e2e_forensic_pipeline(tmp_path: Path, messy_evidence_dir: dict[str, Any
         assert health.status_code == 200
         health_data = health.json()
         assert health_data["status"] == "ok"
+        assert health_data["version"] == "1.1.0"
+        assert health_data["stage1_classes"] == ["handgun", "long_gun", "bladed_weapon"]
         assert health_data["stage2_active"] is True
+        assert set(health_data["stage2_classes"]) == {
+            "folding_tactical_knife",
+            "graphic_icon",
+            "kitchen_knife",
+            "non_weapon_false_positive",
+            "revolver",
+            "rifle",
+            "semi_auto_pistol",
+            "shotgun",
+        }
 
         with app.state.db_manager.session_scope() as session:
             journal_mode = session.execute(text("PRAGMA journal_mode")).scalar_one()
@@ -561,8 +575,10 @@ def test_pause_and_resume_checkpointing(tmp_path: Path) -> None:
         for fixture_img in sorted(FIXTURES_DIR.glob("*.jpg")):
             shutil.copy2(fixture_img, batch_dir / fixture_img.name)
 
+    fixture_count = len(list(FIXTURES_DIR.glob("*.jpg")))
+    assert fixture_count >= 19
     expected_total = len(list(evidence_root.rglob("*.jpg")))
-    assert expected_total == 30
+    assert expected_total == 2 * fixture_count
 
     db_file = tmp_path / "pause_cases" / "pause_resume.db"
     settings = Settings(
@@ -634,6 +650,168 @@ def test_pause_and_resume_checkpointing(tmp_path: Path) -> None:
         assert distinct_paths == expected_total
 
 
+def test_v11_three_family_eight_class_e2e_and_rejections(tmp_path: Path) -> None:
+    """Verify full v1.1 two-stage pipeline across handgun, long_gun (rifle+shotgun), bladed_weapon, negatives, and graphic_icon rejection."""
+    fixture_files = sorted(FIXTURES_DIR.glob("*.jpg"))
+    assert len(fixture_files) >= 19, "Expected 5 handguns + 4 long guns + 5 blades + 5 negatives"
+
+    db_file = tmp_path / "v11_cases" / "v11_e2e.db"
+    settings = Settings(
+        cases_dir=tmp_path / "v11_cases",
+        database_url=f"sqlite:///{db_file.as_posix()}",
+        default_model_path=MODEL_PATH,
+        stage2_enabled=True,
+        stage2_model_path=STAGE2_MODEL_PATH,
+        stage2_labels_path=STAGE2_LABELS_PATH,
+        default_provider="CPUExecutionProvider",
+        default_confidence_threshold=0.35,
+    )
+    app = create_app(settings)
+
+    with TestClient(app) as client:
+        create_resp = client.post(
+            "/api/cases",
+            json={
+                "name": "v1.1 3-Family / 8-Class Full Fixture Verification",
+                "investigator": "Det. Forensics",
+                "target_path": str(FIXTURES_DIR),
+                "confidence_threshold": 0.35,
+            },
+        )
+        assert create_resp.status_code == 201, create_resp.text
+        case_id = create_resp.json()["id"]
+
+        assert client.post(f"/api/cases/{case_id}/scan/start").status_code == 200
+        completed = _wait_for_case_terminal(client, case_id)
+        assert completed["status"] == "completed"
+        assert completed["total_files_scanned"] == len(fixture_files)
+
+        all_ev = client.get(
+            f"/api/cases/{case_id}/evidence", params={"page": 1, "page_size": 100}
+        ).json()
+        assert all_ev["total"] == len(fixture_files)
+        assert set(all_ev["available_stage1_classes"]) == {
+            "handgun",
+            "long_gun",
+            "bladed_weapon",
+        }
+
+        by_name = {Path(it["source_path"]).name: it for it in all_ev["items"]}
+        reject_classes = {"non_weapon_false_positive", "graphic_icon"}
+
+        # 1) All 5 COCO negatives must produce zero detections
+        coco_names = [n for n in by_name if n.startswith("coco128_")]
+        assert len(coco_names) == 5
+        for name in coco_names:
+            assert by_name[name]["detections"] == [], f"Unexpected FP on negative {name}"
+
+        # 2) All 3 weapon families detected cleanly with zero weapon false rejections
+        observed_subtypes_by_family: dict[str, set[str]] = {
+            "handgun": set(),
+            "long_gun": set(),
+            "bladed_weapon": set(),
+        }
+
+        for name, item in by_name.items():
+            if name.startswith("coco128_"):
+                continue
+            dets = item["detections"]
+            assert dets, f"Missed weapon detection on {name}"
+            if name.startswith("pistol_"):
+                expected_family = "handgun"
+            elif name.startswith("long_gun_"):
+                expected_family = "long_gun"
+            elif name.startswith("knife_"):
+                expected_family = "bladed_weapon"
+            else:
+                pytest.fail(f"Unexpected fixture filename prefix: {name}")
+
+            assert any(d["stage1_class"] == expected_family for d in dets), (
+                f"Expected Stage 1 '{expected_family}' on {name}, got {dets}"
+            )
+            for d in dets:
+                assert d["stage2_subtype"] not in reject_classes, (
+                    f"Unexpected Stage 2 false rejection on {name}: {d}"
+                )
+                if d["stage2_subtype"] is not None:
+                    assert d["stage2_conf"] is not None and d["stage2_conf"] >= 0.85
+                    if d["stage1_class"] in observed_subtypes_by_family:
+                        observed_subtypes_by_family[d["stage1_class"]].add(d["stage2_subtype"])
+
+        # All 6 weapon sub-types must appear across the unseen fixture set
+        assert {"revolver", "semi_auto_pistol"}.issubset(observed_subtypes_by_family["handgun"])
+        assert {"rifle", "shotgun"}.issubset(observed_subtypes_by_family["long_gun"])
+        assert {"kitchen_knife", "folding_tactical_knife"}.issubset(
+            observed_subtypes_by_family["bladed_weapon"]
+        )
+
+        # 3) Verify API filtering for long_gun, rifle, and shotgun + preview rendering
+        lg_resp = client.get(
+            f"/api/cases/{case_id}/evidence", params={"stage1_class": "long_gun"}
+        ).json()
+        assert lg_resp["total"] >= 4
+
+        rifle_resp = client.get(
+            f"/api/cases/{case_id}/evidence",
+            params={"stage1_class": "long_gun", "stage2_subtype": "rifle"},
+        ).json()
+        assert rifle_resp["total"] >= 2
+
+        shotgun_resp = client.get(
+            f"/api/cases/{case_id}/evidence",
+            params={"stage1_class": "long_gun", "stage2_subtype": "shotgun"},
+        ).json()
+        assert shotgun_resp["total"] >= 2
+
+        preview = client.get(f"/api/evidence/{shotgun_resp['items'][0]['id']}/preview")
+        assert preview.status_code == 200
+        assert preview.content[:3] == b"\xff\xd8\xff"
+
+    # 4) Verify Stage 2 v3 rejects flat vector-style transparent PNG icon as graphic_icon
+    icon_img = Image.new("RGBA", (224, 224), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(icon_img)
+    draw.rounded_rectangle([32, 32, 192, 192], radius=24, outline=(30, 30, 30, 255), width=12)
+    draw.ellipse([72, 72, 152, 152], outline=(30, 30, 30, 255), width=12)
+    draw.line([138, 138, 174, 174], fill=(30, 30, 30, 255), width=12)
+    buf = io.BytesIO()
+    icon_img.save(buf, format="PNG")
+    decoded_icon = decode_image_with_metadata(buf.getvalue())
+
+    stage2_clf = OnnxStage2Classifier(
+        model_path=STAGE2_MODEL_PATH,
+        labels_path=STAGE2_LABELS_PATH,
+    )
+    icon_res = stage2_clf.classify(decoded_icon.image_rgb, (10.0, 10.0, 214.0, 214.0), "handgun")
+    assert icon_res is not None
+    assert icon_res.subtype == "graphic_icon"
+    assert icon_res.confidence >= 0.85
+    assert icon_res.is_rejected is True
+
+
+def test_promoted_model_manifests_sha256_parity() -> None:
+    """Verify promoted Stage 1 v3 and Stage 2 v3 manifests and labels.json match active ONNX weights on disk."""
+    s1_dir = REPO_ROOT / "models" / "stage1"
+    s1_manifest = json.loads((s1_dir / "model_manifest.json").read_text(encoding="utf-8"))
+    assert s1_manifest["stage"] == "stage1_v3"
+    assert s1_manifest["classes"] == {"0": "handgun", "1": "long_gun", "2": "bladed_weapon"}
+    for rel_path, meta in s1_manifest["artifacts"].items():
+        artifact = s1_dir / rel_path
+        assert artifact.is_file(), f"Missing Stage 1 manifest artifact: {rel_path}"
+        assert sha256_file(artifact) == meta["sha256"]
+
+    s2_dir = REPO_ROOT / "models" / "stage2"
+    s2_manifest = json.loads((s2_dir / "model_manifest.json").read_text(encoding="utf-8"))
+    s2_labels = json.loads((s2_dir / "labels.json").read_text(encoding="utf-8"))
+    assert s2_manifest["stage"] == "stage2_v3"
+    assert len(s2_labels["classes"]) == 8
+    assert s2_labels["confidence_threshold"] == 0.85
+    assert s2_labels["model_sha256"] == sha256_file(STAGE2_MODEL_PATH)
+    for rel_path, meta in s2_manifest["artifacts"].items():
+        artifact = s2_dir / rel_path
+        assert artifact.is_file(), f"Missing Stage 2 manifest artifact: {rel_path}"
+        assert sha256_file(artifact) == meta["sha256"]
+
+
 def test_provider_fallback_and_stage2_stub() -> None:
     """Verify unavailable ORT provider falls back to CPU and Stage 2 stub returns None."""
     providers = resolve_execution_providers("NonExistentHardwareProvider")
@@ -641,4 +819,4 @@ def test_provider_fallback_and_stage2_stub() -> None:
 
     stub = NoOpStage2Classifier()
     dummy_img = np.zeros((64, 64, 3), dtype=np.uint8)
-    assert stub.classify(dummy_img, (5.0, 5.0, 30.0, 30.0), "pistol") is None
+    assert stub.classify(dummy_img, (5.0, 5.0, 30.0, 30.0), "handgun") is None

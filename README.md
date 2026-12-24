@@ -1,8 +1,8 @@
-# Forensic Vision AI — Offline Digital Forensic Visual Triage Platform (`v1.0.0`)
+# Forensic Vision AI — Offline Digital Forensic Visual Triage Platform (`v1.1.0`)
 
 [![CI](https://github.com/Ahmed-Adel09/forensic-vision/actions/workflows/ci.yml/badge.svg)](https://github.com/Ahmed-Adel09/forensic-vision/actions/workflows/ci.yml)
 
-A self-contained, strictly read-only, air-gap-friendly digital forensic visual triage platform for weapon detection, fine-grained sub-type classification, SHA-256 chain-of-custody hashing, magic-byte disguised-file detection, hardened in-memory container extraction, perceptual burst deduplication, keyboard-driven analyst triage, and auditable self-contained forensic reporting.
+A self-contained, strictly read-only, air-gap-friendly digital forensic visual triage platform for 3-family weapon detection (`handgun`, `long_gun`, `bladed_weapon`), 8-class fine-grained sub-type classification & rejection gating (`revolver`, `semi_auto_pistol`, `rifle`, `shotgun`, `kitchen_knife`, `folding_tactical_knife`, `non_weapon_false_positive`, `graphic_icon`), SHA-256 chain-of-custody hashing, magic-byte disguised-file detection, hardened in-memory container extraction, perceptual burst deduplication, keyboard-driven analyst triage, and auditable self-contained forensic reporting.
 
 > [!IMPORTANT]
 > **Human-in-the-Loop Forensic Triage Disclaimer:** Forensic Vision AI is an **assistive visual triage tool** designed to help digital forensic analysts prioritize large volumes of seized media. Model predictions (Stage 1 detections and Stage 2 sub-types/rejections) are probabilistic indicators and **must never be treated as standalone evidentiary proof**. To preserve full chain of custody, Stage 2 `reject_classes` are persisted and visually flagged for analyst review—Stage 1 detections are **never silently deleted**. Every flagged item requires independent human verification before investigative or legal action.
@@ -21,27 +21,27 @@ A self-contained, strictly read-only, air-gap-friendly digital forensic visual t
 
 ---
 
-## Key Capabilities (`v1.0.0`)
+## Key Capabilities (`v1.1.0`)
 
 - **Strictly Read-Only Ingestion & Chain of Custody:** Never modifies source evidence files or timestamps. Computes SHA-256 hashes for evidence files, archive containers, inner archive members, and active Stage 1 / Stage 2 ONNX model weights, persisting them across SQLite metadata, chronological `audit_logs`, and all exported reports.
 - **Magic-Byte Disguised-File Detection:** Identifies true media/container types via file signatures (`filetype`) rather than trusting extensions, flagging disguised artifacts (e.g., a JPEG weapon photo renamed to `.txt`) with `extension_mismatch=true`.
 - **Hardened In-Memory Extractors (Zero Temp Extraction):** Inspects images inside **ZIP**, **OOXML/Office** (`.docx`, `.pptx`, `.xlsx`, `.odt`, `.ods`, `.odp`, `.epub`), **TAR** (`.tar`, `.tar.gz`/`.tgz`, `.tar.bz2`, `.tar.xz`), and **7z** archives entirely in memory with zip-bomb caps (`ARCHIVE_MAX_*`) and path-traversal sanitization. Also supports deterministic **video frame sampling** (`frame_timestamp_ms`) and optional read-only **raw / E01 disk images** (`pytsk3`).
 - **Alpha-Safe, EXIF-Oriented Decoding:** Applies EXIF orientation and composites transparent images (`RGBA`/`LA`/palette PNGs) onto neutral gray `(128, 128, 128)` before inference to avoid black-silhouette false positives, while extracting EXIF camera and GPS coordinates.
 - **Perceptual dHash Burst Deduplication:** Groups near-duplicate photo bursts and sequential video frames using 64-bit difference hashes (configurable Hamming threshold, default `6`) with one-click cluster review.
-- **Two-Stage Offline ONNX Runtime Pipeline:** Runs **Stage 1 v2 (`yolo26n`)** macro-class detection followed by **Stage 2 v2 (`yolo26n-cls`)** 6-class fine-grained classification & rejection gating exclusively on Stage 1 crops (zero Stage 2 cost on clean images). Supports crash-safe SQLite WAL checkpointing, pause/resume with zero duplicates, and cross-case SHA-256 hash intelligence.
-- **Analyst Workstation & Offline Reports:** Dark Next.js workstation with live WebSocket telemetry, keyboard-driven review (`C`/`D`/`U`/arrows), on-the-fly annotated JPEG previews, and direct export of **self-contained HTML** (zero external CDN requests), **CSV**, and **JSON** forensic reports.
+- **Two-Stage Offline ONNX Runtime Pipeline (3 Families / 8 Classes):** Runs **Stage 1 v3 (`yolo26n`)** 3-class macro detection (`handgun`, `long_gun`, `bladed_weapon`) followed by **Stage 2 v3 (`yolo26n-cls`)** 8-class fine-grained classification & rejection gating (`conf = 0.85`) exclusively on Stage 1 crops (zero Stage 2 cost on clean images). Supports crash-safe SQLite WAL checkpointing, pause/resume with zero duplicates, and cross-case SHA-256 / dHash intelligence.
+- **Analyst Workstation & Offline Reports:** Dark Next.js workstation with live WebSocket telemetry, dynamic Stage 1/Stage 2 filters, family-coded badges (`handgun` red, `long_gun` / `rifle` / `shotgun` purple, `bladed_weapon` orange, reject classes amber), keyboard-driven review (`C`/`F`/`Shift+C`/`Shift+F`/arrows), on-the-fly annotated JPEG previews, and direct export of **self-contained HTML** (zero external CDN requests), **CSV**, and **JSON** forensic reports.
 
 ---
 
-## Architecture & Pipeline Flow
+## Architecture & Class Taxonomy
 
 ```mermaid
 flowchart TD
     SRC["Seized Media (Read-Only)<br/>Images · Videos · ZIP/OOXML/TAR/7z · E01/RAW"] --> INGEST["Magic-Byte Ingest & SHA-256 Hashing<br/>(Detects Disguised Extensions)"]
     INGEST --> EXTRACT["Hardened In-Memory Extractors<br/>ZIP / OOXML / TAR / 7z (Zip-Bomb Caps)<br/>Video Sampler · Optional pytsk3 Disk Adapter<br/>EXIF/GPS + Neutral-Gray Alpha-Safe Decode"]
     EXTRACT --> DEDUP["Perceptual dHash Burst Clustering<br/>(64-bit dHash, Hamming <= 6)"]
-    DEDUP --> S1["Stage 1 Detector (ONNX Runtime)<br/>YOLO26n · 640x640 · conf=0.35<br/>handgun · long_gun (v1.1) · bladed_weapon"]
-    S1 -->|Detected Crops + 10% Pad| S2["Stage 2 Classifier & Rejection Gate (ONNX)<br/>YOLO26n-cls · 224x224 · conf=0.85<br/>4 Weapon Sub-Types + 2 Reject Classes"]
+    DEDUP --> S1["Stage 1 v3 Detector (ONNX Runtime)<br/>YOLO26n · 640x640 · conf=0.35<br/>3 Macro Classes: handgun · long_gun · bladed_weapon"]
+    S1 -->|Detected Crops + 10% Pad| S2["Stage 2 v3 Classifier & Rejection Gate (ONNX)<br/>YOLO26n-cls · 224x224 · conf=0.85<br/>6 Weapon Sub-Types + 2 Reject Classes (8 Total)"]
     S1 -->|No Detections| DB
     S2 --> DB["SQLite WAL Database & Audit Logs<br/>Checkpointing · Pause/Resume · SHA-256 Custody"]
     DB --> API["FastAPI REST API & WebSocket Telemetry<br/>Cross-Case Hash Search · Annotated Previews"]
@@ -49,54 +49,110 @@ flowchart TD
     API --> REP["Offline Forensic Reports<br/>Self-Contained HTML · CSV · JSON"]
 ```
 
+### Active Class Schema (`v1.1.0`)
+
+| Stage | ID | Class Name | Role / Family | Notes |
+|---|---:|---|---|---|
+| **Stage 1 v3** | `0` | `handgun` | Macro weapon family | Pistols, revolvers, compact handguns |
+| **Stage 1 v3** | `1` | `long_gun` | Macro weapon family | Rifles, carbines, shotguns, tactical long firearms |
+| **Stage 1 v3** | `2` | `bladed_weapon` | Macro weapon family | Kitchen knives, folding/tactical knives, fixed blades |
+| **Stage 2 v3** | `0` | `folding_tactical_knife` | Weapon sub-type (`bladed_weapon`) | Folding, pocket, tactical, fixed-blade knives |
+| **Stage 2 v3** | `1` | `graphic_icon` | **Reject class** (`reject_classes`) | Slide icons, SVG UI glyphs, clipart, logos |
+| **Stage 2 v3** | `2` | `kitchen_knife` | Weapon sub-type (`bladed_weapon`) | Chef, paring, utility, and culinary knives |
+| **Stage 2 v3** | `3` | `non_weapon_false_positive` | **Reject class** (`reject_classes`) | Handheld tools, phones, drills, everyday confusers |
+| **Stage 2 v3** | `4` | `revolver` | Weapon sub-type (`handgun`) | Cylinder-fed handguns |
+| **Stage 2 v3** | `5` | `rifle` | Weapon sub-type (`long_gun`) | Bolt-action, semi-auto, tactical rifles & carbines |
+| **Stage 2 v3** | `6` | `semi_auto_pistol` | Weapon sub-type (`handgun`) | Slide-action / magazine-fed pistols |
+| **Stage 2 v3** | `7` | `shotgun` | Weapon sub-type (`long_gun`) | Pump-action, break-action, semi-auto shotguns |
+
 ---
 
 ## Model Cards & Held-Out Evaluation
 
 Both ONNX models execute offline on `CPUExecutionProvider` by default (with optional lazy `OpenVINOExecutionProvider`). Each model's SHA-256 digest is verified at load time and recorded in `cases.model_sha256`, `cases.stage2_model_sha256`, `audit_logs`, and all exported reports.
 
-### Stage 1 v2 — Macro-Class Weapon Detector (`models/stage1/best.onnx`)
+### Stage 1 v3 — 3-Class Macro Weapon Detector (`models/stage1/best.onnx`)
 
-- **Backbone / Input:** `yolo26n` (`640×640` letterbox, RGB `[0, 1]`, FP32 ONNX `9.40 MB`; calibrated OpenVINO INT8 IR included in `models/stage1/openvino_int8/`).
-- **SHA-256 (`models/stage1/best.onnx`):** `b68c1edd320787bacafba5656eb9885ea86e51e189c67d7815d20d8bf6fd718d` ([model_manifest.json](models/stage1/model_manifest.json)).
-- **Class Schema:** `0: handgun`, `1: long_gun` *(schema-reserved for v1.1; 0 training/test instances in v1.0.0)*, `2: bladed_weapon`.
+- **Backbone / Input:** `yolo26n` (`640×640` letterbox, RGB `[0, 1]`, FP32 ONNX `9.40 MB`; calibrated OpenVINO INT8 IR included in [models/stage1/openvino_int8/](models/stage1/openvino_int8/)).
+- **SHA-256 (`models/stage1/best.onnx`):** `93b40201434343cc55fcd2299e0324008fab3a98cb69fc1e8e7c0549e051dbe5` ([model_manifest.json](models/stage1/model_manifest.json)).
+- **Dataset (`12,570` images, 70/15/15 split; `34.38%` hard negatives per split):** `8,800` train (`6,978` boxes, `3,025` hard negatives), `1,885` val (`1,504` boxes, `648` hard negatives), `1,885` held-out test (`1,467` boxes: `507` `handgun`, `632` `long_gun`, `328` `bladed_weapon`, plus `648` hard negatives). Zero cross-split leakage and zero holdout overlap verified.
 
-| Metric | Value | Notes |
+| Metric (Held-Out Test Set — `1,885` Images) | Value | Per-Class / Detail |
 |---|---:|---|
-| **Held-Out Test `mAP@50`** | **0.9170** | Evaluated on held-out Stage 1 v2 test split |
-| **Held-Out Test `mAP@50-95`** | **0.6510** | — |
-| **Precision / Recall** | **0.9450 / 0.8533** | — |
-| **`handgun` AP50 (class `0`)** | **0.8947** | Active in v1.0.0 |
-| **`bladed_weapon` AP50 (class `2`)** | **0.9393** | Active in v1.0.0\* |
-| **`long_gun` AP50 (class `1`)** | **N/A** | 0 training samples; schema-reserved for v1.1 |
-| **CPU Latency (`demo_images`, `conf=0.35`)** | **23.12 ms mean** | `21.68 ms` median, `29.16 ms` P95 (`10/10` weapon recall, `0/5` negative FPs) |
+| **Macro `mAP@50`** | **0.8791** | `handgun` **0.8878** · `long_gun` **0.8173** · `bladed_weapon` **0.9322** |
+| **Macro `mAP@50-95`** | **0.6093** | `handgun` `0.6807` · `long_gun` `0.5228` · `bladed_weapon` `0.6244` |
+| **Precision / Recall** | **0.9175 / 0.8026** | `handgun` `0.9102 / 0.8047` · `long_gun` `0.8979 / 0.7373` · `bladed_weapon` `0.9444 / 0.8659` |
+| **Unseen `long_gun` Holdout Recall** (`10` imgs, `conf=0.35`) | **10/10 (100%)** | `12/13` (`92.31%`) GT box recall @ IoU 0.50 ([holdout_onnx_smoke_test.json](models/stage1/holdout_onnx_smoke_test.json)) |
+| **CPU ONNX Latency (Holdout Smoke Test)** | **23.6 ms median** | `25.4 ms` mean (`CPUExecutionProvider`, `640×640`) |
 
-> \* **Manifest Transparency Note:** In the exported [models/stage1/model_manifest.json](models/stage1/model_manifest.json), the `"per_class_ap50"` entry labeled `"long_gun": 0.9393` actually corresponds to `bladed_weapon` (class `2`). It was emitted before `ml/train_stage1_v2.ipynb` was patched to index class names via `val_metrics.box.ap_class_index` rather than sequential position.
+![Stage 1 v3 Normalized Confusion Matrix](models/stage1/confusion_matrix_normalized.png)
 
-### Stage 2 v2 — 6-Class Sub-Type Classifier & Rejection Gate (`models/stage2/best.onnx`)
+*Stage 1 v3 held-out test normalized confusion matrix (`1,885` images; raw counts available in [models/stage1/confusion_matrix.png](models/stage1/confusion_matrix.png)). Note: Ultralytics validation confusion matrices aggregate low-confidence background proposals across the evaluation sweep; production triage operates at `conf = 0.35` paired with Stage 2 gating.*
+
+### Stage 2 v3 — 8-Class Sub-Type Classifier & Rejection Gate (`models/stage2/best.onnx`)
 
 - **Backbone / Input:** `yolo26n-cls` (`224×224` RGB `[0, 1]`, `10%` symmetric crop padding, neutral-gray `(128, 128, 128)` alpha compositing, FP32 ONNX `5.90 MB`).
-- **SHA-256 (`models/stage2/best.onnx`):** `fff42a0ed94b3f54f617aa3ca747fb5a53321d45e0bea7d0b18759db2bc4f628` ([labels.json](models/stage2/labels.json)).
-- **Operating Threshold:** `confidence_threshold = 0.85`. When top-1 confidence is `< 0.85`, `OnnxStage2Classifier` **abstains** (`stage2_subtype = null`), preserving the Stage 1 detection cleanly without risking a false rejection.
-- **Training Dataset (`10,079` crops, zero split leakage & zero overlap with `demo_images`):** DaSCI handgun/bladed crops (`5,579`), Open Images V7 + COCO `val2017` handheld hard negatives (`2,300`), and real Lucide/Bootstrap SVG icons + synthetic slide icons (`2,200`).
-- **Classes (6):** Weapon sub-types `revolver`, `semi_auto_pistol`, `kitchen_knife`, `folding_tactical_knife`; Reject classes (`reject_classes`): `non_weapon_false_positive`, `graphic_icon`.
+- **SHA-256 (`models/stage2/best.onnx`):** `1f3f5a3887c4f6a1b578ca11ee9b7e576013e19335e633f336618285121d3f86` ([labels.json](models/stage2/labels.json) · [model_manifest.json](models/stage2/model_manifest.json)).
+- **Operating Threshold:** `confidence_threshold = 0.85`. When top-1 probability is `< 0.85`, `OnnxStage2Classifier` **abstains** (`stage2_subtype = null`), preserving the Stage 1 detection cleanly without risking a false rejection.
+- **Dataset (`14,161` crops, 70/15/15 split; `2.59×` max class imbalance):** `9,885` train / `2,135` val / `2,141` held-out test crops (`1,446` weapon crops across 6 sub-types + `695` reject crops across `non_weapon_false_positive` and `graphic_icon`). Zero crop SHA-256 leakage, zero source-image SHA-256 leakage, and zero holdout overlap verified.
+- **ONNX / PyTorch Parity:** **100%** (`32/32` Top-1 agreement, max absolute probability diff `3.53e-06` using exact `classifier.py` preprocessing).
 
-#### Held-Out Test Evaluation (`1,544` crops: 849 weapons, 695 rejects — `CPUExecutionProvider`)
+#### Held-Out Test Evaluation (`2,141` Crops: `1,446` Weapons, `695` Rejects)
 
-| Thr | Weapon FRR | Revolver | Semi-Auto | Kitchen | Folding | Reject Rec. | Hard Neg. | Icon | Abstain |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `0.35` | 7.42% | 15.76% | 8.64% | 1.19% | 2.55% | 95.68% | 91.76% | 100.00% | 0.00% |
-| **`0.85`**\* | **4.36%** | **9.09%** | **4.74%** | **1.19%** | **1.91%** | **90.07%** | **81.32%** | **99.70%** | **14.38%** |
-| `0.90` | 3.30% | 7.88% | 3.06% | 1.19% | 1.27% | 87.91% | 77.20% | 99.70% | 17.62% |
+| Operating Point | Selective Acc. | Coverage (Abstain) | Weapon FRR (Count) | Reject Recall | Per-Class Weapon FRR (`revolver` / `semi_auto` / `rifle` / `shotgun` / `kitchen` / `folding`) |
+|---|---:|---:|---:|---:|---|
+| Raw `argmax` (`0.00`) | **83.89%** Top-1 (`82.02%` Macro-F1) | 100.00% (0.00%) | 4.36% (63/1,446)\* | 88.78% (`graphic_icon`: **100.00%**) | — |
+| `conf = 0.70` | 88.20% | 89.49% (10.51%) | 2.70% (39/1,446) | 85.18% | 4.85% / 4.74% / 2.22% / 2.54% / 0.00% / 0.00% |
+| `conf = 0.80` | 89.82% | 85.33% (14.67%) | 2.14% (31/1,446) | 84.17% | 3.64% / 3.90% / 1.66% / 2.12% / 0.00% / 0.00% |
+| **`conf = 0.85` (Promoted)** | **91.34%** | **81.97%** (18.03%) | **1.66%** (24/1,446) | **83.31%** | **3.64% / 3.06% / 0.83% / 1.69% / 0.00% / 0.00%** |
+| `conf = 0.90` | 92.86% | 78.47% (21.53%) | 1.59% (23/1,446) | 82.30% | 3.03% / 3.06% / 0.83% / 1.69% / 0.00% / 0.00% |
 
-\* *Promoted operating threshold (`conf = 0.85`) exact counts on 1,544 crops (849 weapons, 695 rejects): Weapon FRR `37/849` (Revolver `15/165`, Semi-Auto `17/359`, Kitchen `2/168`, Folding `3/157`), Reject Recall `626/695` (Hard Neg. `296/364`, Icon `330/331`), Abstentions `222/1,544` (`0.35` = un-thresholded argmax baseline).*
+\* *Promoted `conf = 0.85` cuts overall weapon false-rejection rate from `4.36%` (`v1.0.0`) to **`1.66%`** (`24/1,446` crops) and lowers `revolver` FRR from `9.09%` (`v1.0.0`) to **`3.64%`**, with **`0.00%` FRR** on both bladed-weapon sub-types. Full sweep data in [models/stage2/threshold_sweep.csv](models/stage2/threshold_sweep.csv) and [models/stage2/eval_metrics.json](models/stage2/eval_metrics.json).*
 
-![Stage 2 v2 Confusion Matrix](docs/screenshots/stage2-v2-confusion-matrix.png)
+#### Stage 2 v3 Per-Class Held-Out Metrics (Raw `argmax`, `2,141` Test Crops)
 
-*Evaluated at `conf = 0.35` (`argmax`, un-thresholded) on the 1,544-crop held-out test set; the promoted `0.85` threshold lowers revolver false rejections from 26/165 (15.76%) to 15/165 (9.09%).*
+| Stage 2 Class | Precision | Recall | F1 | Test Support |
+|---|---:|---:|---:|---:|
+| `graphic_icon` *(reject)* | 0.9881 | **1.0000** | 0.9940 | 331 |
+| `semi_auto_pistol` | 0.8825 | 0.8579 | 0.8701 | 359 |
+| `rifle` | 0.8311 | 0.8726 | 0.8514 | 361 |
+| `non_weapon_false_positive` *(reject)* | 0.8437 | 0.7857 | 0.8137 | 364 |
+| `kitchen_knife` | 0.7344 | 0.8393 | 0.7833 | 168 |
+| `shotgun` | 0.7778 | 0.7415 | 0.7592 | 236 |
+| `revolver` | 0.7412 | 0.7636 | 0.7522 | 165 |
+| `folding_tactical_knife` | 0.7500 | 0.7261 | 0.7379 | 157 |
 
-- **CPU Latency (`CPUExecutionProvider`, 1,544 crops):** **3.54 ms/crop** mean (`3.17 ms` median, `5.42 ms` P95) for preprocess + ONNX inference; **3.93 ms/crop** end-to-end `OnnxStage2Classifier.classify()`.
-- **Unseen End-to-End Smoke Check (`backend/tests/fixtures/demo_images/`, 15 strictly unseen files):** `0/5` negative false positives, `0` weapon false rejections at promoted `conf = 0.85` (`10/11` detections accurately sub-typed above `0.79`; the lone `0.67` crop cleanly abstains).
+![Stage 2 v3 Normalized Confusion Matrix](models/stage2/confusion_matrix_normalized.png)
+
+*Stage 2 v3 held-out test row-normalized confusion matrix (`2,141` crops; raw counts available in [models/stage2/confusion_matrix.png](models/stage2/confusion_matrix.png)).*
+
+### End-to-End Unseen Fixture Verification & CPU Latency (`demo_images/`, `19` Files)
+
+On the expanded `19`-image E2E fixture suite (`5` handguns, `4` unseen long guns [`2` rifles + `2` shotguns], `5` bladed weapons, `5` COCO negatives):
+- **Detection & Classification:** **14/14 (100%)** weapon image recall across all 3 macro families, **0/5 (0%)** negative false positives, **0** weapon false rejections, and clean predictions across all **6 weapon sub-types** (`revolver`, `semi_auto_pistol`, `rifle`, `shotgun`, `kitchen_knife`, `folding_tactical_knife`) at `conf = 0.85` (1 secondary knife crop cleanly abstains), plus `1.00` `graphic_icon` rejection on alpha-composited flat icons.
+- **Measured Warm CPU End-to-End Latency** *(Intel Xeon @ 2.00 GHz, 4 vCPUs, `CPUExecutionProvider`, 5 passes × 19 images = 95 image runs, 75 Stage 2 crops)*:
+  - **Stage 1 (`640×640`):** `75.49 ms` mean / `79.70 ms` median / `105.84 ms` P95 per image
+  - **Stage 2 (`224×224`):** `8.70 ms` mean / `9.21 ms` median / `11.43 ms` P95 per crop (`0.00 ms` on clean negative images)
+  - **Combined End-to-End (Stage 1 + Stage 2):** **`82.38 ms/img` mean** / **`88.81 ms/img` median** / `116.04 ms/img` P95 (`91.26 ms` mean on flagged images; `57.54 ms` mean on clean negatives). On higher-clock desktop/Colab CPUs, Stage 1 v3 runs at **`23.6 ms` median** (`25.4 ms` mean).
+
+---
+
+## Leakage-Proof Data Pipeline (SHA-256 + dHash + SigLIP)
+
+To prevent train/val/test contamination and resolve upstream label noise across multi-source firearm datasets, `v1.1.0` uses a three-stage curation pipeline implemented in `ml/`:
+
+1. **Exact Cryptographic Deduplication (`SHA-256`):** Computes raw and EXIF-transposed neutral-gray `(128, 128, 128)` RGB SHA-256 digests across every source pool (`DaSCI`, `Open Images V7`, `COCO val2017`, `Roboflow` shotgun sets, and SVG icon pools). Enforces strict ImageID-aligned `70% train / 15% val / 15% test` splits shared identically between Stage 1 and Stage 2, with zero cross-split SHA-256 overlap and zero holdout/demo overlap verified programmatically.
+2. **Perceptual Near-Duplicate Clustering (`64-bit dHash`, `Hamming ≤ 6`):** Collapses Roboflow `.rf.<hash>` augmented siblings to a single canonical source frame and removes cross-dataset and intra-dataset near-duplicates (e.g., pruning `440` near-duplicates from `Shotgun.v1i.yolov8`—including `190` overlaps with Open Images—and `70` from `Shotgun.v2i.yolov8`). Remaining visual clusters are assigned atomically to a single split so burst/re-encoded photos can never straddle train and test.
+3. **Zero-Shot Sub-Type Verification (`SigLIP ViT-SO400M-14-384`, `webli`):** Raw Open Images V7 `Rifle` and `Shotgun` annotations heavily overlap (`67%–95%` of clean shotgun images also carry overlapping rifle boxes) and contain occasional non-firearm noise. All `10%`-padded neutral-gray crops are scored with a balanced 3-group multi-prompt SigLIP ensemble (`rifle`, `shotgun`, `non_long_gun_junk`) using a confidence margin threshold (`margin ≥ 0.08`) to filter out non-weapon junk and produce clean `rifle` vs. `shotgun` Stage 2 labels (with contact-sheet manual audits).
+
+---
+
+## Limitations & Error Analysis
+
+- **Intra-Family Crop Ambiguity (Blades & Long Guns):** On tight `224×224` Stage 2 crops, most misclassifications occur *within* the same weapon family rather than across families or as false rejections: `folding_tactical_knife` ↔ `kitchen_knife` (`24.2%` / `15.5%` un-thresholded) and `shotgun` ↔ `rifle` (`11.4%` / `6.6%` un-thresholded—for example, tactical magazine-fed shotguns or wooden-stock rifles when receiver/barrel geometry is partially cropped). At the promoted `conf = 0.85` gate, rifle↔shotgun swaps drop from `51` (`8.5%`) to `26` (`11` rifle→shotgun, `15` shotgun→rifle) via safe abstention while preserving the Stage 1 `long_gun` flag.
+- **CCTV Motion Blur & Low-Light Degradation:** Severe motion blur, low-bitrate surveillance re-encoding, and night-vision grain soften barrel, slide, and blade edges, lowering Stage 1 recall on distant `long_gun` frames (`0.7373` held-out test recall) and increasing Stage 2 abstentions.
+- **Tiny or Heavily Occluded Grips & Blades:** Partially concealed firearms (hands covering grips/receivers, holstered pistols, weapons tucked behind clutter) or thin distant knife blades produce low-pixel crops that can fall below Stage 1 `conf = 0.35` or abstain in Stage 2.
+- **Realistic Replicas, Airsoft, Paintball & Props:** Photorealistic airsoft firearms, paintball markers, theatrical props, and detailed toy replicas are visually indistinguishable from live weapons in 2D RGB imagery and are intentionally surfaced for human forensic verification rather than automatically discarded.
 
 ---
 
@@ -110,8 +166,8 @@ forensic-vision/
 ├── stop.ps1                        # Clean process-tree shutdown helper
 ├── backend/
 │   ├── app/
-│   │   ├── main.py                 # FastAPI app factory & lifespan manager
-│   │   ├── config.py               # Environment-driven Settings (pydantic-settings)
+│   │   ├── main.py                 # FastAPI app factory, lifespan & /api/health (Stage 1 + Stage 2 classes)
+│   │   ├── config.py               # Environment-driven Settings (pydantic-settings, v1.1.0)
 │   │   ├── api/                    # REST routers (cases, evidence, detections, reports, search, system, ws)
 │   │   ├── db/                     # SQLite WAL engine, additive migrations & ORM models
 │   │   ├── engine/
@@ -120,15 +176,15 @@ forensic-vision/
 │   │   │   ├── extractors.py       # EXIF/GPS, alpha-safe decode, ZIP/OOXML/TAR/7z (zip-bomb safe), video sampler
 │   │   │   ├── disk_image.py       # Optional read-only raw/E01 disk image adapter (pytsk3)
 │   │   │   ├── dedup.py            # Perceptual 64-bit dHash burst clustering
-│   │   │   ├── detector.py         # Stage 1 ONNX detector + lazy OpenVINO plugin EP
-│   │   │   ├── classifier.py       # Stage 2 ONNX 6-class classifier & rejection gate (+ NoOp fallback)
+│   │   │   ├── detector.py         # Stage 1 v3 ONNX 3-class detector + lazy OpenVINO plugin EP
+│   │   │   ├── classifier.py       # Stage 2 v3 ONNX 8-class classifier & rejection gate (+ NoOp fallback)
 │   │   │   ├── pipeline.py         # Bounded producer-consumer scan worker, WAL checkpoints & WS telemetry
 │   │   │   └── renderer.py         # Annotated JPEG previews & self-contained HTML/CSV/JSON report renderer
 │   │   └── schemas/                # Pydantic v2 API request/response schemas
 │   ├── scripts/
 │   │   └── benchmark_providers.py  # ORT execution provider latency, throughput & RSS benchmark
 │   ├── tests/
-│   │   ├── fixtures/demo_images/   # 15 unseen demo images (5 handguns, 5 knives, 5 COCO negatives)
+│   │   ├── fixtures/demo_images/   # 19 unseen fixtures (5 handguns, 4 long guns [2 rifles + 2 shotguns], 5 knives, 5 COCO negatives)
 │   │   ├── test_e2e_pipeline.py
 │   │   ├── test_ooxml_alpha_fixes.py
 │   │   ├── test_phase3a.py
@@ -141,30 +197,41 @@ forensic-vision/
 │   └── src/                        # Dashboard, CaseWorkspace, EvidenceInspectorPane, AuditLogPanel, API hooks
 ├── models/
 │   ├── stage1/
-│   │   ├── best.onnx               # Stage 1 v2 YOLO26n macro-3 detector (FP32 ONNX)
-│   │   ├── best.pt                 # Stage 1 v2 PyTorch checkpoint
-│   │   ├── data_stage1_v2.yaml
-│   │   ├── model_manifest.json     # SHA-256 custody & test metrics manifest
+│   │   ├── best.onnx               # Stage 1 v3 YOLO26n 3-class detector (FP32 ONNX)
+│   │   ├── best.pt                 # Stage 1 v3 PyTorch checkpoint
+│   │   ├── data_stage1_v3.yaml
+│   │   ├── model_manifest.json     # SHA-256 custody & held-out test metrics manifest
+│   │   ├── holdout_onnx_smoke_test.json
+│   │   ├── confusion_matrix.png
+│   │   ├── confusion_matrix_normalized.png
+│   │   ├── results.csv
 │   │   └── openvino_int8/          # Calibrated OpenVINO INT8 IR (best.xml + best.bin)
 │   └── stage2/
-│       ├── best.onnx               # Stage 2 v2 YOLO26n-cls 6-class classifier (FP32 ONNX)
-│       └── labels.json             # Class contract, normalization, conf=0.85, reject_classes & SHA-256
+│       ├── best.onnx               # Stage 2 v3 YOLO26n-cls 8-class classifier (FP32 ONNX)
+│       ├── best.pt                 # Stage 2 v3 PyTorch checkpoint
+│       ├── labels.json             # 8-class contract, normalization, conf=0.85, reject_classes & SHA-256
+│       ├── model_manifest.json     # SHA-256 custody, dataset audit & held-out test metrics
+│       ├── eval_metrics.json       # Full per-class metrics, confusion matrix & threshold sweep
+│       ├── threshold_sweep.csv
+│       ├── threshold_sweep.json
+│       ├── confusion_matrix.png
+│       └── confusion_matrix_normalized.png
 ├── ml/                             # Reproducible dataset builders, eval scripts & Colab notebooks
 │   ├── dataset_spec.md             # Taxonomy, alpha-compositing parity & split-leakage contract
 │   ├── download_and_prepare.py     # DaSCI base dataset downloader
 │   ├── prepare_dataset.py          # Stage 1 v1 dataset prep
-│   ├── prepare_v2_dataset.py       # Stage 1 v2 dataset + COCO/icon hard-negative builder
+│   ├── prepare_v2_dataset.py       # Stage 1 v2/v3 dataset + COCO/icon hard-negative builder
 │   ├── build_stage2_crops.py       # Leakage-free Stage 2 crop extractor
 │   ├── build_real_icons.py         # Real Lucide + Bootstrap SVG icon pool builder
 │   ├── build_hard_negatives_v2.py  # Open Images V7 + COCO v2 handheld hard-negative builder
-│   ├── build_stage2_v2_dataset.py  # Unified Stage 2 v2 6-class dataset assembler
+│   ├── build_stage2_v2_dataset.py  # Stage 2 v2 6-class dataset assembler
+│   ├── build_openimages_long_gun.ipynb  # v1.1 Open Images V7 long-gun downloader & holdout splitter
+│   ├── autolabel_long_gun_subtypes.ipynb # v1.1 SigLIP rifle/shotgun zero-shot verifier & re-stratifier
+│   ├── merge_extra_shotgun.ipynb   # v1.1 Roboflow shotgun dedup (SHA-256 + dHash) & SigLIP merger
+│   ├── train_stage1_v3.ipynb       # Stage 1 v3 3-class YOLO26n training, eval & ONNX/INT8 export
+│   ├── train_stage2_v3.ipynb       # Stage 2 v3 8-class YOLO26n-cls training, threshold sweep & ONNX export
 │   ├── eval_regression.py          # Baseline vs candidate regression harness
-│   ├── export_openvino.py          # Calibrated OpenVINO IR / INT8 exporter
-│   ├── stage2_v1_to_v2_map.json
-│   ├── train_and_eval.ipynb        # Stage 1 v1 baseline notebook
-│   ├── train_stage1_v2.ipynb       # Stage 1 v2 training & export notebook
-│   ├── autolabel_stage2_subtypes.ipynb
-│   └── train_stage2_cls.ipynb      # Stage 2 v2 training & evaluation notebook
+│   └── export_openvino.py          # Calibrated OpenVINO IR / INT8 exporter
 └── cases/                          # Gitignored runtime SQLite databases, logs & benchmark outputs
 ```
 
@@ -173,7 +240,7 @@ forensic-vision/
 ## Fresh-Clone Setup & Launch
 
 ### Prerequisites
-- **Python 3.12** (tested on 3.12.10)
+- **Python 3.12** (tested on 3.12.10–3.12.16)
 - **Node.js 20 or 22** (with `npm`)
 - **Git**
 - *(Optional)* `pytsk3` for read-only raw / E01 forensic disk image parsing; `onnxruntime-ep-openvino` (with `onnxruntime>=1.23.0`) for lazy OpenVINO acceleration.
@@ -260,7 +327,7 @@ All backend settings in [backend/app/config.py](backend/app/config.py) load from
 | `SCAN_WORKERS` | `3` | Producer threads for parallel file walking, hashing & decoding (`1–16`) |
 | `SCAN_QUEUE_SIZE` | `16` | Bounded in-memory queue ahead of ONNX consumer (`2–256`) |
 | `MIN_SCAN_DIMENSION` | `0` | Optional minimum image width/height (px) to skip tiny thumbnails (`0` = disabled) |
-| `STAGE2_ENABLED` | `true` | Enable Stage 2 ONNX 6-class classifier & rejection gate |
+| `STAGE2_ENABLED` | `true` | Enable Stage 2 ONNX 8-class classifier & rejection gate |
 | `STAGE2_MODEL_PATH` | `models/stage2/best.onnx` | Path to Stage 2 ONNX model |
 | `STAGE2_LABELS_PATH` | `models/stage2/labels.json` | Path to Stage 2 manifest (`classes`, `confidence_threshold`, `reject_classes`) |
 | `STAGE2_CROP_PADDING` | `0.10` | Symmetric crop expansion around Stage 1 bounding boxes |
@@ -286,7 +353,7 @@ To re-export OpenVINO IR / INT8 models (`ml/export_openvino.py`), install `ultra
 ## Running Verification Tests & Build
 
 ```powershell
-# Backend test suite (27 tests: E2E, OOXML/alpha, Phase 3A/3B/3C, Phase 4 prep)
+# Backend test suite (29 tests: E2E 3-family/8-class, manifest SHA-256, OOXML/alpha, Phase 3A/3B/3C, Phase 4 prep)
 Push-Location backend
 .\.venv\Scripts\python.exe -m pytest -v
 Pop-Location
@@ -307,17 +374,19 @@ This repository is licensed under the **GNU Affero General Public License v3.0 (
 | Component / Dataset | Role | License |
 |---|---|---|
 | **Ultralytics YOLO (`yolo26n`, `yolo26n-cls`)** | Stage 1 & Stage 2 model architectures, training & export | GNU AGPL-3.0 |
-| **DaSCI Weapon Detection Dataset** (Univ. of Granada) | Base handgun & bladed-weapon training/test annotations | Academic / Research (DaSCI) |
+| **DaSCI Weapon Detection Dataset** (Univ. of Granada) | Base `handgun` & `bladed_weapon` training/test annotations | Academic / Research (DaSCI) |
+| **Open Images V7** | `long_gun` (`Rifle` `/m/06c54`, `Shotgun` `/m/06nrc`) positive images & Stage 2 weapon-shaped handheld tool/device hard negatives | CC BY 4.0 (annotations) / CC BY 2.0 (images) |
 | **COCO `val2017`** | Handheld confuser & cluttered-scene hard negatives (`knife` excluded) | CC BY 4.0 |
-| **Open Images V7** | Stage 2 v2 weapon-shaped handheld tool/device hard negatives (weapons excluded) | CC BY 4.0 (annotations) / CC BY 2.0 (images) |
-| **Lucide Icons** | Workstation UI icons & Stage 2 v2 real `graphic_icon` pool | ISC License |
-| **Bootstrap Icons** | Stage 2 v2 real `graphic_icon` pool | MIT License |
+| **Roboflow Universe — `Shotgun.v1i.yolov8`** (`ahmed-nk0ab/shotgun-9fiot-gd4fn` v1) | Supplemental `long_gun` / `shotgun` dataset (`289` deduped images, `231` SigLIP-verified Stage 2 crops) | CC BY 4.0 |
+| **Roboflow Universe — `Shotgun.v2i.yolov8`** ([`learn-cm6gs/shotgun-yxlp3`](https://universe.roboflow.com/learn-cm6gs/shotgun-yxlp3) v2) | Supplemental `long_gun` / `shotgun` dataset (`791` deduped images, `942` SigLIP-verified Stage 2 crops) | MIT License |
+| **Lucide Icons** | Workstation UI icons & Stage 2 real `graphic_icon` pool | ISC License |
+| **Bootstrap Icons** | Stage 2 real `graphic_icon` pool | MIT License |
+| **OpenCLIP / SigLIP (`ViT-SO400M-14-SigLIP-384`)** | Offline zero-shot sub-type auto-labeling & dataset audit (`ml/` Colab notebooks only) | MIT / Apache-2.0 |
 
 ---
 
-## v1.1 Roadmap
+## Roadmap (`v1.2+`)
 
-- **`long_gun` Activation & Long-Gun Sub-Types:** Curate leakage-free rifle/shotgun training & evaluation sets to activate Stage 1 class `1` (`long_gun`) and expand Stage 2 with `rifle`, `shotgun`, and optional `replica_toy` classes.
-- **Multi-Gun Revolver FRR Hardening:** Add targeted multi-gun/cluttered-frame augmentation and clean noisy upstream labels to push Stage 2 `revolver` FRR below 5%.
 - **OpenVINO INT8 Acceleration for Stage 2:** Calibrate and benchmark INT8 OpenVINO IR for Stage 2 alongside Stage 1 INT8 inference.
 - **Cross-Platform Launchers & Packaging:** Add native Linux/macOS `start.sh` / `stop.sh` helpers and streamlined offline workstation packaging.
+- **Optional Replica / Airsoft Flagging:** Curate a high-precision `replica_toy` / airsoft dataset as an analyst-visible advisory indicator without suppressing firearm review.

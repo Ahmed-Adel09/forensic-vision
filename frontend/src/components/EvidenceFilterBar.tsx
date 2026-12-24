@@ -4,10 +4,15 @@ import { AlertTriangle, Copy, Filter, Layers, RotateCcw } from "lucide-react";
 import type { ReviewStatus } from "@/lib/api";
 import {
   formatStage1ClassLabel,
+  formatStage2SubtypeLabel,
   getStage1ClassColors,
 } from "@/components/StatusBadges";
 
-export const DEFAULT_STAGE1_CLASSES: readonly string[] = ["pistol", "knife"];
+export const DEFAULT_STAGE1_CLASSES: readonly string[] = [
+  "handgun",
+  "long_gun",
+  "bladed_weapon",
+];
 
 export const DEFAULT_STAGE2_SUBTYPES: readonly string[] = [
   "revolver",
@@ -16,7 +21,6 @@ export const DEFAULT_STAGE2_SUBTYPES: readonly string[] = [
   "shotgun",
   "kitchen_knife",
   "folding_tactical_knife",
-  "replica_toy",
   "graphic_icon",
   "non_weapon_false_positive",
 ];
@@ -83,9 +87,28 @@ export function EvidenceFilterBar({
     return ["all", ...Array.from(normalized.values())];
   })();
 
-  const subtypeOptions = Array.from(
-    new Set([...DEFAULT_STAGE2_SUBTYPES, ...availableSubtypes])
-  );
+  const subtypeOptions = (() => {
+    const normalized = new Map<string, string>();
+    const seedSubtypes =
+      availableSubtypes.length > 0
+        ? availableSubtypes
+        : DEFAULT_STAGE2_SUBTYPES;
+    for (const raw of seedSubtypes) {
+      const trimmed = raw.trim();
+      if (!trimmed) continue;
+      const key = trimmed.toLowerCase();
+      if (!normalized.has(key)) {
+        normalized.set(key, trimmed);
+      }
+    }
+    if (filters.stage2Subtype && filters.stage2Subtype !== "all") {
+      const activeKey = filters.stage2Subtype.trim().toLowerCase();
+      if (!normalized.has(activeKey)) {
+        normalized.set(activeKey, filters.stage2Subtype.trim());
+      }
+    }
+    return Array.from(normalized.values());
+  })();
 
   const isDirty =
     filters.stage1Class !== DEFAULT_EVIDENCE_FILTERS.stage1Class ||
@@ -154,7 +177,7 @@ export function EvidenceFilterBar({
             <option value="all">All</option>
             {subtypeOptions.map((sub) => (
               <option key={sub} value={sub}>
-                {sub}
+                {formatStage2SubtypeLabel(sub)}
               </option>
             ))}
           </select>

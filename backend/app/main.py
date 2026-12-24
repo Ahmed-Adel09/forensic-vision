@@ -96,11 +96,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not stage1_classes:
             stage1_classes = get_model_class_names(cfg.default_model_path, "CPUExecutionProvider")
         stage2_classifier = getattr(request.app.state, "stage2_classifier", None)
+        stage2_active = bool(stage2_classifier.is_active) if stage2_classifier else False
         return {
             "status": "ok",
             "version": cfg.app_version,
             "stage1_classes": list(stage1_classes),
-            "stage2_active": bool(stage2_classifier.is_active) if stage2_classifier else False,
+            "stage2_active": stage2_active,
+            "stage2_classes": list(stage2_classifier.class_names) if stage2_active else [],
         }
 
     app.include_router(cases_router)

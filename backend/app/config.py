@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "Forensic Vision AI — Visual Triage API"
-    app_version: str = "1.0.0"
+    app_version: str = "1.1.0"
 
     cases_dir: Path = Field(default_factory=lambda: REPO_ROOT / "cases")
     database_url: str | None = None

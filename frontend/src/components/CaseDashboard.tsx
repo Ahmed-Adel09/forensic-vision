@@ -36,7 +36,7 @@ import {
 import { formatShortSha, formatTimestamp, getPathBasename } from "@/lib/format";
 import { CopyButton } from "./CopyButton";
 import { NewCaseModal } from "./NewCaseModal";
-import { CaseStatusBadge } from "./StatusBadges";
+import { CaseStatusBadge, ClassBadge } from "./StatusBadges";
 
 export function CaseDashboard() {
   const router = useRouter();
@@ -477,12 +477,11 @@ export function CaseDashboard() {
                           {formatShortSha(m.sha256, 12)}
                         </code>
                         {m.top_class && (
-                          <span className="rounded border border-red-500/40 bg-red-500/15 px-1.5 py-0.5 text-[10px] text-red-300 uppercase">
-                            {m.top_class}{" "}
-                            {m.top_conf !== null
-                              ? `${(m.top_conf * 100).toFixed(0)}%`
-                              : ""}
-                          </span>
+                          <ClassBadge
+                            stage1Class={m.top_class}
+                            confidence={m.top_conf ?? undefined}
+                            compact
+                          />
                         )}
                       </div>
                       <Link

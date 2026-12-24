@@ -1,0 +1,291 @@
+{
+  "model_onnx": "best.onnx",
+  "model_sha256": "93b40201434343cc55fcd2299e0324008fab3a98cb69fc1e8e7c0549e051dbe5",
+  "conf_threshold": 0.35,
+  "holdout_images": 10,
+  "long_gun_image_hits": 10,
+  "long_gun_image_recall": 1.0,
+  "any_weapon_image_hits": 10,
+  "any_weapon_image_recall": 1.0,
+  "gt_boxes_total": 13,
+  "gt_boxes_matched_iou50": 12,
+  "long_gun_box_recall_iou50": 0.9231,
+  "cpu_onnx_mean_ms": 25.38,
+  "cpu_onnx_median_ms": 23.62,
+  "per_image": [
+    {
+      "image": "oi_1bbd4be5ea4893ba.jpg",
+      "img_tag": "rifle_only",
+      "gt_boxes": 1,
+      "det_count": 1,
+      "long_gun_det_count": 1,
+      "top_class": "long_gun",
+      "top_conf": 0.7613,
+      "infer_ms": 34.56,
+      "detections": [
+        {
+          "class_id": 1,
+          "class_name": "long_gun",
+          "conf": 0.7613,
+          "bbox_xyxy": [
+            13.5,
+            113.4,
+            762.8,
+            411.4
+          ]
+        }
+      ]
+    },
+    {
+      "image": "oi_2df83097d4e10f78.jpg",
+      "img_tag": "shotgun_only",
+      "gt_boxes": 1,
+      "det_count": 2,
+      "long_gun_det_count": 2,
+      "top_class": "long_gun",
+      "top_conf": 0.7042,
+      "infer_ms": 23.59,
+      "detections": [
+        {
+          "class_id": 1,
+          "class_name": "long_gun",
+          "conf": 0.7042,
+          "bbox_xyxy": [
+            117.1,
+            74.3,
+            862.5,
+            706.3
+          ]
+        },
+        {
+          "class_id": 1,
+          "class_name": "long_gun",
+          "conf": 0.4023,
+          "bbox_xyxy": [
+            95.1,
+            79.9,
+            863.6,
+            323.5
+          ]
+        }
+      ]
+    },
+    {
+      "image": "oi_68e1b9e3b8e43128.jpg",
+      "img_tag": "both_overlap",
+      "gt_boxes": 3,
+      "det_count": 3,
+      "long_gun_det_count": 3,
+      "top_class": "long_gun",
+      "top_conf": 0.8276,
+      "infer_ms": 23.31,
+      "detections": [
+        {
+          "class_id": 1,
+          "class_name": "long_gun",
+          "conf": 0.8276,
+          "bbox_xyxy": [
+            114.0,
+            540.9,
+            896.3,
+            760.5
+          ]
+        },
+        {
+          "class_id": 1,
+          "class_name": "long_gun",
+          "conf": 0.7795,
+          "bbox_xyxy": [
+            100.5,
+            245.8,
+            947.1,
+            544.6
+          ]
+        },
+        {
+          "class_id": 1,
+          "class_name": "long_gun",
+          "conf": 0.7627,
+          "bbox_xyxy": [
+            78.6,
+            2.8,
+            972.1,
+            369.6
+          ]
+        }
+      ]
+    },
+    {
+      "image": "oi_6d5a83b6b98217d3.jpg",
+      "img_tag": "shotgun_only",
+      "gt_boxes": 1,
+      "det_count": 1,
+      "long_gun_det_count": 1,
+      "top_class": "long_gun",
+      "top_conf": 0.8742,
+      "infer_ms": 23.65,
+      "detections": [
+        {
+          "class_id": 1,
+          "class_name": "long_gun",
+          "conf": 0.8742,
+          "bbox_xyxy": [
+            62.7,
+            74.0,
+            983.0,
+            333.0
+          ]
+        }
+      ]
+    },
+    {
+      "image": "oi_9fc7ff34b94112ca.jpg",
+      "img_tag": "both_overlap",
+      "gt_boxes": 1,
+      "det_count": 1,
+      "long_gun_det_count": 1,
+      "top_class": "long_gun",
+      "top_conf": 0.8796,
+      "infer_ms": 26.4,
+      "detections": [
+        {
+          "class_id": 1,
+          "class_name": "long_gun",
+          "conf": 0.8796,
+          "bbox_xyxy": [
+            9.2,
+            21.7,
+            1010.7,
+            379.3
+          ]
+        }
+      ]
+    },
+    {
+      "image": "oi_acd5bcfdb4b40321.jpg",
+      "img_tag": "rifle_only",
+      "gt_boxes": 1,
+      "det_count": 1,
+      "long_gun_det_count": 1,
+      "top_class": "long_gun",
+      "top_conf": 0.8741,
+      "infer_ms": 27.47,
+      "detections": [
+        {
+          "class_id": 1,
+          "class_name": "long_gun",
+          "conf": 0.8741,
+          "bbox_xyxy": [
+            34.5,
+            34.5,
+            1005.3,
+            603.7
+          ]
+        }
+      ]
+    },
+    {
+      "image": "oi_bd2637bcbe84c55e.jpg",
+      "img_tag": "rifle_only",
+      "gt_boxes": 2,
+      "det_count": 2,
+      "long_gun_det_count": 2,
+      "top_class": "long_gun",
+      "top_conf": 0.6884,
+      "infer_ms": 25.09,
+      "detections": [
+        {
+          "class_id": 1,
+          "class_name": "long_gun",
+          "conf": 0.6884,
+          "bbox_xyxy": [
+            142.9,
+            206.8,
+            388.8,
+            300.8
+          ]
+        },
+        {
+          "class_id": 1,
+          "class_name": "long_gun",
+          "conf": 0.3584,
+          "bbox_xyxy": [
+            741.5,
+            228.9,
+            1023.0,
+            409.6
+          ]
+        }
+      ]
+    },
+    {
+      "image": "oi_d3e1c58ae21e6d61.jpg",
+      "img_tag": "rifle_only",
+      "gt_boxes": 1,
+      "det_count": 1,
+      "long_gun_det_count": 1,
+      "top_class": "long_gun",
+      "top_conf": 0.8572,
+      "infer_ms": 23.31,
+      "detections": [
+        {
+          "class_id": 1,
+          "class_name": "long_gun",
+          "conf": 0.8572,
+          "bbox_xyxy": [
+            234.7,
+            263.4,
+            872.0,
+            454.8
+          ]
+        }
+      ]
+    },
+    {
+      "image": "oi_dfab4e0d6a20f946.jpg",
+      "img_tag": "shotgun_only",
+      "gt_boxes": 1,
+      "det_count": 1,
+      "long_gun_det_count": 1,
+      "top_class": "long_gun",
+      "top_conf": 0.8411,
+      "infer_ms": 23.51,
+      "detections": [
+        {
+          "class_id": 1,
+          "class_name": "long_gun",
+          "conf": 0.8411,
+          "bbox_xyxy": [
+            92.7,
+            97.3,
+            1017.5,
+            759.5
+          ]
+        }
+      ]
+    },
+    {
+      "image": "oi_e6c6b877d975649c.jpg",
+      "img_tag": "both_overlap",
+      "gt_boxes": 1,
+      "det_count": 1,
+      "long_gun_det_count": 1,
+      "top_class": "long_gun",
+      "top_conf": 0.8473,
+      "infer_ms": 22.9,
+      "detections": [
+        {
+          "class_id": 1,
+          "class_name": "long_gun",
+          "conf": 0.8473,
+          "bbox_xyxy": [
+            35.1,
+            201.5,
+            942.5,
+            418.9
+          ]
+        }
+      ]
+    }
+  ]
+}
